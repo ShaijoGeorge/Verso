@@ -124,6 +124,21 @@ abstract final class AppTypography {
         height: 1.35,
       );
 
+  /// Returns a copy of [base] styled with **Anek Malayalam** when [langCode] is
+  /// `'ml'`, preserving size, weight, color, and spacing.
+  static TextStyle forBibleLanguage(TextStyle base, String langCode) {
+    if (langCode != 'ml') return base;
+    return GoogleFonts.anekMalayalam(textStyle: base);
+  }
+
+  /// Returns an **Anek Malayalam** [TextStyle] when [langCode] is `'ml'` and
+  /// `null` otherwise — handy for widgets using ambient `DefaultTextStyle`
+  /// (such as `AppBar` titles or `ListTile` titles).
+  static TextStyle? bibleFontOrNull(String langCode, [TextStyle? base]) {
+    if (langCode != 'ml') return base;
+    return GoogleFonts.anekMalayalam(textStyle: base);
+  }
+
   /// Builds the complete [TextTheme] for use in [ThemeData].
   static TextTheme textTheme({
     required Color bodyColor,

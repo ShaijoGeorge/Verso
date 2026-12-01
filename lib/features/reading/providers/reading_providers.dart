@@ -113,10 +113,21 @@ Stream<List<ReadingProgress>> globalProgress(Ref ref) async* {
 Stream<int> bookReadCount(Ref ref, int bookId) {
   // Watch the global stream. When it updates, this recalculates instantly.
   final allProgressAsync = ref.watch(globalProgressProvider);
+  final activeBooks = ref.watch(activeCanonBooksProvider);
+  final activeBook = activeBooks.where((b) => b.id == bookId).firstOrNull;
+  final maxChapters = activeBook?.chapters;
 
   return allProgressAsync.when(
     data: (all) {
-      final count = all.where((p) => p.bookId == bookId && p.isRead).length;
+      final count = all
+          .where(
+            (p) =>
+                p.bookId == bookId &&
+                p.isRead &&
+                (maxChapters == null ||
+                    (p.chapterNumber >= 1 && p.chapterNumber <= maxChapters)),
+          )
+          .length;
       return Stream.value(count);
     },
     loading: () => const Stream.empty(),

@@ -17,6 +17,7 @@ const Map<String, int> _dailyVerseBookNameToId = {
   '2 Kings': 12,
   '1 Chronicles': 13,
   '2 Chronicles': 14,
+  '1 Esdras': 74,
   'Ezra': 15,
   'Nehemiah': 16,
   'Tobit': 17,
@@ -24,6 +25,8 @@ const Map<String, int> _dailyVerseBookNameToId = {
   'Esther': 19,
   '1 Maccabees': 20,
   '2 Maccabees': 21,
+  '3 Maccabees': 75,
+  'Prayer of Manasseh': 76,
   'Job': 25,
   'Psalm': 26,
   'Psalms': 26,
@@ -31,10 +34,14 @@ const Map<String, int> _dailyVerseBookNameToId = {
   'Ecclesiastes': 28,
   'Song of Solomon': 29,
   'Song of Songs': 29,
+  'Wisdom': 22,
+  'Sirach': 23,
+  'Ecclesiasticus': 23,
   'Isaiah': 30,
   'Jeremiah': 31,
   'Lamentations': 32,
   'Baruch': 24,
+  'Epistle of Jeremiah': 77,
   'Ezekiel': 33,
   'Daniel': 34,
   'Hosea': 35,
@@ -162,7 +169,7 @@ class DailyVerse {
     final bookId = _dailyVerseBookNameToId[bookName];
     if (bookId == null) return englishRef;
 
-    final book = BibleData.findBookById(bookId);
+    final book = BibleData.findBookById(bookId, canon: canon);
     if (book == null) return englishRef;
 
     final localizedBook = book.getLocalizedName('ml', canon);

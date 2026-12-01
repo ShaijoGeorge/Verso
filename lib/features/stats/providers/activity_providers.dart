@@ -161,6 +161,7 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
 
   // Detect Completed Books
   final bookCompletionTimes = <int, DateTime>{};
+  final activeBookMap = {for (final b in activeBooks) b.id: b};
 
   // Group history by book to check completion status
   final historyByBook = groupBy(allHistory, (p) => p.bookId);
@@ -169,18 +170,26 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
     final bookId = entry.key;
     final progressList = entry.value;
 
-    // Find the book definition to get total chapters
-    final book = BibleData.findBookById(bookId) ?? activeBooks.first;
+    // Find the book definition in the active canon first to get total chapters
+    final book = activeBookMap[bookId] ?? BibleData.findBookById(bookId);
+    if (book == null) continue;
 
-    // Get unique read chapters
-    final readChapterSet = progressList.map((p) => p.chapterNumber).toSet();
+    // Get unique read chapters within this canon's chapter bounds
+    final readChapterSet = progressList
+        .where((p) => p.chapterNumber >= 1 && p.chapterNumber <= book.chapters)
+        .map((p) => p.chapterNumber)
+        .toSet();
 
     // If all chapters are read, find the LATEST read time
     if (readChapterSet.length >= book.chapters) {
       final dates = progressList
-          .map((p) => p.readAt)
-          .where((d) => d != null)
-          .cast<DateTime>()
+          .where(
+            (p) =>
+                p.chapterNumber >= 1 &&
+                p.chapterNumber <= book.chapters &&
+                p.readAt != null,
+          )
+          .map((p) => p.readAt!)
           .toList();
 
       if (dates.isNotEmpty) {
@@ -215,7 +224,8 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
       continue;
     }
 
-    final book = BibleData.findBookById(entry.bookId);
+    final book =
+        activeBookMap[entry.bookId] ?? BibleData.findBookById(entry.bookId);
     if (book == null) {
       // Skip this orphan entry gracefully to prevent crashing
       continue;
