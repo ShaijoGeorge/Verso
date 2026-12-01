@@ -28,6 +28,7 @@ import 'package:verso/features/intro/screens/profile_setup_screen.dart';
 import 'package:verso/features/intro/screens/splash_screen.dart';
 import 'package:verso/features/reading/screens/bible_screen.dart';
 import 'package:verso/features/reading/screens/chapters_screen.dart';
+import 'package:verso/features/settings/providers/settings_providers.dart';
 import 'package:verso/features/settings/screens/settings_screen.dart';
 import 'package:verso/features/stats/screens/activity_log_screen.dart';
 import 'package:verso/features/stats/screens/stats_screen.dart';
@@ -364,8 +365,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           final bookIdStr = state.pathParameters['bookId'];
           final bookId =
               bookIdStr != null ? (int.tryParse(bookIdStr) ?? -1) : -1;
-          final book =
-              BibleData.findBookById(bookId) ?? BibleData.catholicCanon.first;
+          final canon =
+              ref.read(currentSettingsProvider).value?.canon ??
+                  CanonType.catholic;
+          final book = BibleData.findBookById(bookId, canon: canon) ??
+              BibleData.getBooksForCanon(canon).first;
           return AppPageTransitions.slideFromRight(
             key: state.pageKey,
             child: ChaptersScreen(book: book),

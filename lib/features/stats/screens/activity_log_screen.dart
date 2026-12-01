@@ -199,7 +199,7 @@ class _FilterBar extends StatelessWidget {
                 final canon = settings?.canon ?? CanonType.catholic;
 
                 final selectedBook = filter.bookId != null
-                    ? BibleData.findBookById(filter.bookId!)
+                    ? BibleData.findBookById(filter.bookId!, canon: canon)
                     : null;
 
                 final isActive = filter.bookId != null;
