@@ -365,9 +365,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           final bookIdStr = state.pathParameters['bookId'];
           final bookId =
               bookIdStr != null ? (int.tryParse(bookIdStr) ?? -1) : -1;
-          final canon =
-              ref.read(currentSettingsProvider).value?.canon ??
-                  CanonType.catholic;
+          final canon = ref.read(currentSettingsProvider).value?.canon ??
+              CanonType.catholic;
           final book = BibleData.findBookById(bookId, canon: canon) ??
               BibleData.getBooksForCanon(canon).first;
           return AppPageTransitions.slideFromRight(

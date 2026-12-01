@@ -224,7 +224,8 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
       continue;
     }
 
-    final book = activeBookMap[entry.bookId] ?? BibleData.findBookById(entry.bookId);
+    final book =
+        activeBookMap[entry.bookId] ?? BibleData.findBookById(entry.bookId);
     if (book == null) {
       // Skip this orphan entry gracefully to prevent crashing
       continue;

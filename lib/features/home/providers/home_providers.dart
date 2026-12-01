@@ -43,7 +43,9 @@ Future<ContinueReadingInfo?> continueReading(Ref ref) async {
   final readChaptersByBook = <int, Set<int>>{};
   for (final p in readHistory) {
     final book = bookById[p.bookId];
-    if (book == null || p.chapterNumber < 1 || p.chapterNumber > book.chapters) {
+    if (book == null ||
+        p.chapterNumber < 1 ||
+        p.chapterNumber > book.chapters) {
       continue;
     }
     readChaptersByBook.putIfAbsent(p.bookId, () => <int>{});
@@ -53,7 +55,9 @@ Future<ContinueReadingInfo?> continueReading(Ref ref) async {
   // Find the most recently read book that is NOT fully completed
   for (final p in readHistory) {
     final book = bookById[p.bookId];
-    if (book == null || p.chapterNumber < 1 || p.chapterNumber > book.chapters) {
+    if (book == null ||
+        p.chapterNumber < 1 ||
+        p.chapterNumber > book.chapters) {
       continue;
     }
     final readCount = readChaptersByBook[p.bookId]?.length ?? 0;
