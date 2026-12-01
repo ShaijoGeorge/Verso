@@ -20,6 +20,14 @@ concurrency:
 jobs:
   analyze_and_test:
     name: Analyze & Test
+    # Skip back-merge PRs (master -> dev) and their resulting merge push on dev
+    if: >-
+      !(github.event_name == 'pull_request' &&
+        github.base_ref == 'dev' &&
+        github.head_ref == 'master') &&
+      !(github.event_name == 'push' &&
+        github.ref == 'refs/heads/dev' &&
+        contains(github.event.head_commit.message, 'from ShaijoGeorge/master'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
