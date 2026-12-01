@@ -47,6 +47,7 @@ class UserSettings {
     this.fontScaleFactor = 1,
     this.canonType = 'catholic',
     this.bibleLanguage = 'en',
+    this.christmasAnimationEnabled = true,
   });
 
   final AppThemeMode themeMode;
@@ -72,6 +73,9 @@ class UserSettings {
   /// The active Bible language ('en', 'ml'). Defaults to 'en'.
   final String bibleLanguage;
 
+  /// Whether seasonal Christmas snowfall & confetti animations are enabled.
+  final bool christmasAnimationEnabled;
+
   CanonType get canon => switch (canonType) {
         'protestant' => CanonType.protestant,
         'orthodox' => CanonType.orthodox,
@@ -96,6 +100,7 @@ class UserSettings {
     double? fontScaleFactor,
     String? canonType,
     String? bibleLanguage,
+    bool? christmasAnimationEnabled,
   }) =>
       UserSettings(
         themeMode: themeMode ?? this.themeMode,
@@ -115,6 +120,8 @@ class UserSettings {
         fontScaleFactor: fontScaleFactor ?? this.fontScaleFactor,
         canonType: canonType ?? this.canonType,
         bibleLanguage: bibleLanguage ?? this.bibleLanguage,
+        christmasAnimationEnabled:
+            christmasAnimationEnabled ?? this.christmasAnimationEnabled,
       );
 }
 

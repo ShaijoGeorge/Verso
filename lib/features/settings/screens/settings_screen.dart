@@ -983,6 +983,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         onTap: () => _showScheduleThemePicker(context),
                       ),
+                      if (SeasonalTheme.isDecember())
+                        _SettingsSwitchTile(
+                          title: 'Christmas Animations',
+                          subtitle: 'Snowfall and festive confetti',
+                          icon: Icons.ac_unit_rounded,
+                          iconColor: const Color(0xFF8FA1B1),
+                          value: settings.christmasAnimationEnabled,
+                          onChanged: (v) => ref
+                              .read(currentSettingsProvider.notifier)
+                              .setChristmasAnimationEnabled(v),
+                        ),
                     ],
                   ),
                   const Gap(24),
@@ -1323,9 +1334,11 @@ class _SettingsSwitchTile extends StatelessWidget {
     required this.iconColor,
     required this.value,
     required this.onChanged,
+    this.subtitle,
   });
 
   final String title;
+  final String? subtitle;
   final IconData icon;
   final Color iconColor;
   final bool value;
@@ -1346,6 +1359,15 @@ class _SettingsSwitchTile extends StatelessWidget {
             color: scheme.onSurface,
           ),
         ),
+        subtitle: subtitle == null
+            ? null
+            : Text(
+                subtitle!,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
         secondary: Container(
           width: 38,
           height: 38,

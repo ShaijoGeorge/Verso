@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:verso/core/design/components/verso_snowfall_overlay.dart';
 import 'package:verso/core/design/extensions.dart';
+import 'package:verso/core/design/seasonal_theme.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/providers/connectivity_provider.dart';
 import 'package:verso/core/widgets/verso_avatar.dart';
 import 'package:verso/data/local/entities/user_settings.dart';
 import 'package:verso/features/reading/providers/reading_providers.dart';
+import 'package:verso/features/settings/providers/settings_providers.dart';
 import 'package:verso/features/stats/providers/activity_providers.dart';
 import 'package:verso/features/stats/providers/stats_providers.dart';
 
@@ -60,61 +63,75 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
   @override
   Widget build(BuildContext context) {
     final isOnline = ref.watch(connectivityProvider);
+    final animationsEnabled = ref.watch(
+          currentSettingsProvider
+              .select((s) => s.value?.christmasAnimationEnabled),
+        ) ??
+        true;
+    final showSnowfall = animationsEnabled && SeasonalTheme.isDecember();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Offline indicator banner
-            AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-              child: isOnline
-                  ? const SizedBox.shrink()
-                  : Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer.withValues(alpha: 0.9),
-                        borderRadius: AppRadii.borderRadiusFull,
-                        border: Border.all(
-                          color: scheme.secondary.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.cloud_off_rounded,
-                            size: 14,
-                            color: scheme.secondary,
+      body: Stack(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                // Offline indicator banner
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: isOnline
+                      ? const SizedBox.shrink()
+                      : Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              'Offline mode · Changes will sync when connected',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: scheme.onSecondaryContainer,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                          decoration: BoxDecoration(
+                            color: scheme.secondaryContainer
+                                .withValues(alpha: 0.9),
+                            borderRadius: AppRadii.borderRadiusFull,
+                            border: Border.all(
+                              color: scheme.secondary.withValues(alpha: 0.35),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.cloud_off_rounded,
+                                size: 14,
+                                color: scheme.secondary,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Offline mode · Changes will sync when connected',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onSecondaryContainer,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+                // Main content
+                Expanded(child: widget.navigationShell),
+              ],
             ),
-            // Main content
-            Expanded(child: widget.navigationShell),
-          ],
-        ),
+          ),
+          Positioned.fill(
+            child: VersoSnowfallOverlay(enabled: showSnowfall),
+          ),
+        ],
       ),
       extendBody: true,
       bottomNavigationBar: _VersoBottomNav(

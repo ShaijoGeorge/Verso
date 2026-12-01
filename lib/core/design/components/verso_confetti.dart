@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:verso/core/design/seasonal_theme.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
 
@@ -16,9 +17,12 @@ class VersoConfetti {
   static void show(
     BuildContext context, {
     int streak = 1,
+    bool isSeasonalAnimationEnabled = true,
   }) {
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
+
+    final isSeasonal = isSeasonalAnimationEnabled && SeasonalTheme.isDecember();
 
     // Subtle tactile feedback on trigger
     HapticFeedback.mediumImpact();
@@ -27,6 +31,7 @@ class VersoConfetti {
     entry = OverlayEntry(
       builder: (ctx) => _ConfettiOverlayWidget(
         streak: streak,
+        isSeasonal: isSeasonal,
         onComplete: () {
           if (entry.mounted) {
             entry.remove();
@@ -42,10 +47,12 @@ class VersoConfetti {
 class _ConfettiOverlayWidget extends StatefulWidget {
   const _ConfettiOverlayWidget({
     required this.streak,
+    required this.isSeasonal,
     required this.onComplete,
   });
 
   final int streak;
+  final bool isSeasonal;
   final VoidCallback onComplete;
 
   @override
@@ -72,6 +79,16 @@ class _ConfettiOverlayWidgetState extends State<_ConfettiOverlayWidget>
     Color(0xFF8B5CF6), // Royal Violet
   ];
 
+  // Christmas & Winter celebration palette
+  static const _seasonalPalette = [
+    Color(0xFFE4A93C), // Starlight Gold
+    Color(0xFFF5EFE6), // Snow Ivory
+    Color(0xFFDB8084), // Holly Rose
+    Color(0xFF8FA1B1), // Frosted Slate
+    Color(0xFF23314A), // Winter Midnight Navy
+    Color(0xFFF4D082), // Candlelight Sparkle
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -91,9 +108,17 @@ class _ConfettiOverlayWidgetState extends State<_ConfettiOverlayWidget>
   }
 
   _Particle _generateParticle() {
-    final shape =
-        _ParticleShape.values[_random.nextInt(_ParticleShape.values.length)];
-    final color = _palette[_random.nextInt(_palette.length)];
+    final shape = widget.isSeasonal
+        ? (_random.nextDouble() < 0.45
+            ? (_random.nextBool()
+                ? _ParticleShape.snowflake
+                : _ParticleShape.star)
+            : _ParticleShape
+                .values[_random.nextInt(_ParticleShape.values.length)])
+        : _ParticleShape
+            .values[_random.nextInt(_ParticleShape.values.length - 1)];
+    final activePalette = widget.isSeasonal ? _seasonalPalette : _palette;
+    final color = activePalette[_random.nextInt(activePalette.length)];
     final size = _random.nextDouble() * 7 + 5; // 5 to 12
 
     // Launch from top center with horizontal fan-out
@@ -374,7 +399,7 @@ class _StreakCelebrationBadge extends StatelessWidget {
   }
 }
 
-enum _ParticleShape { rectangle, circle, diamond, star }
+enum _ParticleShape { rectangle, circle, diamond, star, snowflake }
 
 class _Particle {
   _Particle({
@@ -482,9 +507,27 @@ class _ConfettiPainter extends CustomPainter {
 
         case _ParticleShape.star:
           _drawStar(canvas, p.size * 0.6, paint);
+
+        case _ParticleShape.snowflake:
+          _drawSnowflake(canvas, p.size * 0.58, paint);
       }
 
       canvas.restore();
+    }
+  }
+
+  void _drawSnowflake(Canvas canvas, double radius, Paint paint) {
+    final strokePaint = Paint()
+      ..color = paint.color
+      ..strokeWidth = (radius * 0.22).clamp(1.1, 2.2)
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    for (var i = 0; i < 3; i++) {
+      final angle = i * pi / 3;
+      final dx = cos(angle) * radius;
+      final dy = sin(angle) * radius;
+      canvas.drawLine(Offset(-dx, -dy), Offset(dx, dy), strokePaint);
     }
   }
 
