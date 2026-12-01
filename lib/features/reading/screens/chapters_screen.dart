@@ -13,6 +13,7 @@ import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/utils/app_error_handler.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/data/bible_book_names.dart';
@@ -73,7 +74,10 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(localizedBookName),
+        title: Text(
+          localizedBookName,
+          style: AppTypography.bibleFontOrNull(bibleLanguage),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -387,11 +391,15 @@ class _HeroHeader extends ConsumerWidget {
                           book.category
                               .getLocalizedDisplayName(bibleLanguage)
                               .toUpperCase(),
-                          style: textTheme.labelSmall?.copyWith(
-                            color: palette.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 9.5,
-                            letterSpacing: 1.1,
+                          style: AppTypography.forBibleLanguage(
+                            (textTheme.labelSmall ?? const TextStyle())
+                                .copyWith(
+                              color: palette.primary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 9.5,
+                              letterSpacing: 1.1,
+                            ),
+                            bibleLanguage,
                           ),
                         ),
                       ),
@@ -400,8 +408,12 @@ class _HeroHeader extends ConsumerWidget {
                       // Book name
                       Text(
                         localizedBookName,
-                        style: textTheme.displaySmall?.copyWith(
-                          color: scheme.onSurface,
+                        style: AppTypography.forBibleLanguage(
+                          (textTheme.displaySmall ?? const TextStyle())
+                              .copyWith(
+                            color: scheme.onSurface,
+                          ),
+                          bibleLanguage,
                         ),
                       ),
                       const Gap(4),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
 import 'package:verso/data/local/entities/user_settings.dart';
@@ -258,12 +259,15 @@ class _BookProgressCardState extends State<BookProgressCard> {
                         widget.bibleLanguage,
                         widget.canon,
                       ),
-                      style: TextStyle(
-                        fontWeight:
-                            isCompleted ? FontWeight.w800 : FontWeight.w700,
-                        fontSize: 14.5,
-                        letterSpacing: -0.2,
-                        color: scheme.onSurface,
+                      style: AppTypography.forBibleLanguage(
+                        TextStyle(
+                          fontWeight:
+                              isCompleted ? FontWeight.w800 : FontWeight.w700,
+                          fontSize: 14.5,
+                          letterSpacing: -0.2,
+                          color: scheme.onSurface,
+                        ),
+                        widget.bibleLanguage,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
