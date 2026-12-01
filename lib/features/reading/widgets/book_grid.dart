@@ -4,6 +4,7 @@ import 'package:gap/gap.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
 import 'package:verso/data/local/entities/user_settings.dart';
@@ -189,10 +190,13 @@ class _BookGridState extends ConsumerState<BookGrid> {
                   const Gap(8),
                   Text(
                     category.getLocalizedDisplayName(bibleLanguage),
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                      letterSpacing: 0.2,
+                    style: AppTypography.forBibleLanguage(
+                      (textTheme.titleSmall ?? const TextStyle()).copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface,
+                        letterSpacing: 0.2,
+                      ),
+                      bibleLanguage,
                     ),
                   ),
                   const Gap(8),
