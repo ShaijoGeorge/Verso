@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:verso/core/design/components/verso_banner_card.dart';
 import 'package:verso/core/design/components/verso_card.dart';
 import 'package:verso/core/design/components/verso_circular_progress.dart';
 import 'package:verso/core/design/components/verso_frost_effect.dart';
@@ -13,6 +14,7 @@ import 'package:verso/core/design/components/verso_progress_bar.dart';
 import 'package:verso/core/design/components/verso_section_header.dart';
 import 'package:verso/core/design/components/verso_streak_freeze_overlay.dart';
 import 'package:verso/core/design/extensions.dart';
+import 'package:verso/core/design/seasonal_theme.dart';
 import 'package:verso/core/design/tokens/colors.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
@@ -157,6 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final todayAsync = ref.watch(todayChaptersProvider);
     final userName = ref.watch(userNameProvider);
     final verseAsync = ref.watch(dailyVerseProvider);
+    final activeBanner = SeasonalTheme.activeHomeBanner();
 
     final isLight = Theme.of(context).brightness == Brightness.light;
     final baseColor = isLight ? Colors.grey[300]! : Colors.grey[800]!;
@@ -236,7 +239,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
               // DAILY VERSE
               _DailyVerseCard(verseAsync: verseAsync),
-              const Gap(Spacing.lg),
+
+              // SEASONAL BANNER
+              if (activeBanner != null) ...[
+                const Gap(12),
+                VersoBannerCard(
+                  assetPath: activeBanner.assetPath,
+                  semanticLabel: activeBanner.semanticLabel,
+                ),
+                const Gap(12),
+              ] else
+                const Gap(Spacing.lg),
 
               // HERO PROGRESS CARD
               statsAsync.when(
