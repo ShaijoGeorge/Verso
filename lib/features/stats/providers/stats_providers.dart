@@ -200,6 +200,20 @@ int calculateStreak(List<ReadingProgress> history) {
   ).streak;
 }
 
+List<ReadingProgress> _filterReadHistoryForCanon(
+  List<ReadingProgress> history,
+  List<BibleBook> activeBooks,
+) {
+  final activeBookMap = {for (final b in activeBooks) b.id: b};
+  return history.where((p) {
+    if (!p.isRead) return false;
+    final book = activeBookMap[p.bookId];
+    return book != null &&
+        p.chapterNumber >= 1 &&
+        p.chapterNumber <= book.chapters;
+  }).toList();
+}
+
 @riverpod
 Future<UserStats> userStats(Ref ref) async {
   // 1. Watch synchronous dependencies before any await gaps
@@ -210,17 +224,13 @@ Future<UserStats> userStats(Ref ref) async {
   // Watch the global stream's latest data
   final history = await ref.watch(globalProgressProvider.future);
 
-  final activeBookIds = activeBooks.map((b) => b.id).toSet();
-
   // 2. Calculate dynamic totals
   final totalBooksInCanon = activeBooks.length;
   final totalChaptersInCanon =
       activeBooks.fold<int>(0, (sum, book) => sum + book.chapters);
 
-  // Filter read history strictly to active canon books
-  final activeReadHistory = history
-      .where((p) => p.isRead && activeBookIds.contains(p.bookId))
-      .toList();
+  // Filter read history strictly to active canon books and valid chapter bounds
+  final activeReadHistory = _filterReadHistoryForCanon(history, activeBooks);
   final totalRead = activeReadHistory.length;
   final user = Supabase.instance.client.auth.currentUser ?? authUser;
   final uid = user?.id ?? '';
@@ -343,8 +353,6 @@ Future<DetailedStats> detailedStats(Ref ref) async {
 
   final history = await ref.watch(globalProgressProvider.future);
 
-  final activeBookIds = activeBooks.map((b) => b.id).toSet();
-
   final otBooks =
       activeBooks.where((b) => b.testament == Testament.old).toList();
   final ntBooks =
@@ -359,9 +367,7 @@ Future<DetailedStats> detailedStats(Ref ref) async {
   final totalNTBooks = ntBooks.length;
   final totalBooks = activeBooks.length;
 
-  final readHistory = history
-      .where((p) => p.isRead && activeBookIds.contains(p.bookId))
-      .toList();
+  final readHistory = _filterReadHistoryForCanon(history, activeBooks);
 
   final otRead = readHistory.where((p) => otBookIds.contains(p.bookId)).length;
   final ntRead = readHistory.where((p) => ntBookIds.contains(p.bookId)).length;
@@ -392,7 +398,7 @@ Future<DetailedStats> detailedStats(Ref ref) async {
   for (final book in activeBooks) {
     final readCount = readChaptersByBook[book.id]?.length ?? 0;
     bookCompletionMap[book.id] =
-        book.chapters > 0 ? readCount / book.chapters : 0.0;
+        book.chapters > 0 ? (readCount / book.chapters).clamp(0.0, 1.0) : 0.0;
   }
 
   final now = DateTime.now();
@@ -523,10 +529,7 @@ class WeeklyOffset extends _$WeeklyOffset {
 Future<WeeklyChartData> weeklyChartStats(Ref ref, int weeksAgo) async {
   final activeBooks = ref.watch(activeCanonBooksProvider);
   final history = await ref.watch(globalProgressProvider.future);
-  final activeBookIds = activeBooks.map((b) => b.id).toSet();
-  final readHistory = history
-      .where((p) => p.isRead && activeBookIds.contains(p.bookId))
-      .toList();
+  final readHistory = _filterReadHistoryForCanon(history, activeBooks);
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -582,10 +585,7 @@ class MonthlyOffset extends _$MonthlyOffset {
 Future<MonthlyChartData> monthlyChartStats(Ref ref, int monthsAgo) async {
   final activeBooks = ref.watch(activeCanonBooksProvider);
   final history = await ref.watch(globalProgressProvider.future);
-  final activeBookIds = activeBooks.map((b) => b.id).toSet();
-  final readHistory = history
-      .where((p) => p.isRead && activeBookIds.contains(p.bookId))
-      .toList();
+  final readHistory = _filterReadHistoryForCanon(history, activeBooks);
 
   final now = DateTime.now();
 
@@ -643,10 +643,7 @@ class YearlyOffset extends _$YearlyOffset {
 Future<YearlyChartData> yearlyChartStats(Ref ref, int yearsAgo) async {
   final activeBooks = ref.watch(activeCanonBooksProvider);
   final history = await ref.watch(globalProgressProvider.future);
-  final activeBookIds = activeBooks.map((b) => b.id).toSet();
-  final readHistory = history
-      .where((p) => p.isRead && activeBookIds.contains(p.bookId))
-      .toList();
+  final readHistory = _filterReadHistoryForCanon(history, activeBooks);
 
   final now = DateTime.now();
   final targetYear = now.year - yearsAgo;
