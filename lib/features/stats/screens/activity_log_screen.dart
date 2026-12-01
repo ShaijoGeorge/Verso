@@ -10,6 +10,7 @@ import 'package:verso/core/design/components/verso_empty_state.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
@@ -248,13 +249,17 @@ class _FilterBar extends StatelessWidget {
                                   canon,
                                 ) ??
                                 'All Books',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight:
-                                  isActive ? FontWeight.w700 : FontWeight.w600,
-                              color: isActive
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurface,
+                            style: AppTypography.forBibleLanguage(
+                              TextStyle(
+                                fontSize: 13,
+                                fontWeight: isActive
+                                    ? FontWeight.w700
+                                    : FontWeight.w600,
+                                color: isActive
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurface,
+                              ),
+                              selectedBook != null ? bibleLanguage : 'en',
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -450,6 +455,7 @@ class _FilterBar extends StatelessWidget {
                     ),
                     title: Text(
                       book.getLocalizedName(bibleLanguage, canon),
+                      style: AppTypography.bibleFontOrNull(bibleLanguage),
                     ),
                     selected: filter.bookId == book.id,
                     selectedColor: colorScheme.primary,
@@ -683,10 +689,13 @@ class _StandardCard extends ConsumerWidget {
               Expanded(
                 child: Text(
                   group.book.getLocalizedName(bibleLanguage, canon),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: colorScheme.onSurface,
+                  style: AppTypography.forBibleLanguage(
+                    TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                      color: colorScheme.onSurface,
+                    ),
+                    bibleLanguage,
                   ),
                 ),
               ),
@@ -821,10 +830,13 @@ class _CompletionCard extends ConsumerWidget {
                         children: [
                           Text(
                             group.book.getLocalizedName(bibleLanguage, canon),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16.5,
-                              color: scheme.onSurface,
+                            style: AppTypography.forBibleLanguage(
+                              TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16.5,
+                                color: scheme.onSurface,
+                              ),
+                              bibleLanguage,
                             ),
                           ),
                           const Gap(2),
