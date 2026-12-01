@@ -10,7 +10,7 @@
   [![Drift SQLite](https://img.shields.io/badge/Local%20DB-Drift%20(SQLite)-003B57?logo=sqlite)](https://drift.simonbinder.eu)
   [![Firebase](https://img.shields.io/badge/Observability-Firebase-FFCA28?logo=firebase)](https://firebase.google.com)
   [![Website](https://img.shields.io/badge/Website-versobibletracker.netlify.app-00C7B7?logo=netlify)](https://versobibletracker.netlify.app/)
-  [![Version](https://img.shields.io/badge/Version-v2.0.2-6C63FF)](#)
+  [![Version](https://img.shields.io/badge/Version-v2.0.3-6C63FF)](#)
 </div>
 
 ---
@@ -46,7 +46,7 @@ Tailor your reading journey to your faith tradition with full support across 3 d
 
 ### 🌐 Bilingual Localization (English & Malayalam)
 - Full bilingual book title localization across all testaments and canons.
-- Malayalam titles follow the widely recognized **POC standard translation**.
+- Malayalam titles follow the **POC** (Catholic) and **BSI Sathyavedapusthakam** (Protestant & shared Orthodox books) standards, along with Orthodox-specific titles and cross-tradition search aliases.
 - Bilingual Daily Verse experience for daily spiritual enrichment.
 
 ### 💾 Offline-First Architecture & SQLite Caching
@@ -113,7 +113,7 @@ Tailor your reading journey to your faith tradition with full support across 3 d
 | **Notifications** | **flutter_local_notifications** + `timezone` | Scheduled reminders and daily verses |
 | **Observability** | **Firebase Crashlytics & Analytics** | Fatal/non-fatal exception tracking and stability telemetry |
 | **Charts** | **fl_chart** | Interactive weekly/monthly progress and habit visualizations |
-| **Typography** | **Google Fonts** (`Plus Jakarta Sans`) | Modern, legible typography tailored for scripture layouts |
+| **Typography** | **Google Fonts** (`Plus Jakarta Sans`, `DM Serif Display`, `Anek Malayalam`) | Modern, legible typography tailored for English and Malayalam scripture layouts |
 
 ---
 
@@ -214,7 +214,7 @@ lib/
 │   ├── transitions/             # Custom page transitions (slide-up, fade-through)
 │   └── utils/                   # Crash reporter, error observer, formatters
 ├── data/                        # Static datasets & local storage
-│   ├── bible_book_names.dart    # Malayalam (POC) book translation maps
+│   ├── bible_book_names.dart    # Malayalam (POC, BSI, and Orthodox) book translation maps & search aliases
 │   ├── bible_data.dart          # Canonical book specifications (Catholic, Protestant, Orthodox)
 │   └── local/                   # Drift (SQLite) database
 │       ├── app_database.dart    # Schema: CachedProgress, OfflineWriteQueue, UserSettings
