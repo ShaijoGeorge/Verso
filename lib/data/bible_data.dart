@@ -687,20 +687,6 @@ class BibleData {
     ),
     // Wisdom
     BibleBook(
-      id: 22,
-      name: 'Wisdom',
-      chapters: 19,
-      testament: Testament.old,
-      category: BookCategory.wisdom,
-    ),
-    BibleBook(
-      id: 23,
-      name: 'Sirach',
-      chapters: 51,
-      testament: Testament.old,
-      category: BookCategory.wisdom,
-    ),
-    BibleBook(
       id: 25,
       name: 'Job',
       chapters: 42,
@@ -730,19 +716,26 @@ class BibleData {
     ),
     BibleBook(
       id: 29,
-      name: 'Song of Solomon',
+      name: 'Song of Songs',
       chapters: 8,
       testament: Testament.old,
       category: BookCategory.wisdom,
     ),
-    // Prophets
     BibleBook(
-      id: 24,
-      name: 'Baruch',
-      chapters: 6,
+      id: 22,
+      name: 'Wisdom',
+      chapters: 19,
       testament: Testament.old,
-      category: BookCategory.prophets,
+      category: BookCategory.wisdom,
     ),
+    BibleBook(
+      id: 23,
+      name: 'Sirach',
+      chapters: 51,
+      testament: Testament.old,
+      category: BookCategory.wisdom,
+    ),
+    // Prophets
     BibleBook(
       id: 30,
       name: 'Isaiah',
@@ -761,6 +754,13 @@ class BibleData {
       id: 32,
       name: 'Lamentations',
       chapters: 5,
+      testament: Testament.old,
+      category: BookCategory.prophets,
+    ),
+    BibleBook(
+      id: 24,
+      name: 'Baruch',
+      chapters: 6,
       testament: Testament.old,
       category: BookCategory.prophets,
     ),
@@ -866,7 +866,7 @@ class BibleData {
   ];
 
   /// -------------------------------------------------------------------------
-  /// EASTERN ORTHODOX CANON (78 Books)
+  /// EASTERN ORTHODOX CANON (77 Books — OSB / Septuagint Order)
   /// Introduces new IDs (74+) for Orthodox-specific books to avoid data clashes.
   /// -------------------------------------------------------------------------
   static const List<BibleBook> orthodoxCanon = [
@@ -971,6 +971,13 @@ class BibleData {
       category: BookCategory.historical,
     ),
     BibleBook(
+      id: 76,
+      name: 'Prayer of Manasseh',
+      chapters: 1,
+      testament: Testament.old,
+      category: BookCategory.historical,
+    ), // OSB places Prayer of Manasseh immediately after 2 Chronicles
+    BibleBook(
       id: 74,
       name: '1 Esdras',
       chapters: 9,
@@ -1033,21 +1040,7 @@ class BibleData {
       testament: Testament.old,
       category: BookCategory.historical,
     ), // New ID
-    // Wisdom
-    BibleBook(
-      id: 26,
-      name: 'Psalms',
-      chapters: 151,
-      testament: Testament.old,
-      category: BookCategory.wisdom,
-    ), // Orthodox Psalms = 151 chs
-    BibleBook(
-      id: 76,
-      name: 'Prayer of Manasseh',
-      chapters: 1,
-      testament: Testament.old,
-      category: BookCategory.wisdom,
-    ), // New ID
+    // Wisdom (OSB order: Job first, then Psalms 151, Proverbs..Sirach)
     BibleBook(
       id: 25,
       name: 'Job',
@@ -1055,6 +1048,13 @@ class BibleData {
       testament: Testament.old,
       category: BookCategory.wisdom,
     ),
+    BibleBook(
+      id: 26,
+      name: 'Psalms',
+      chapters: 151,
+      testament: Testament.old,
+      category: BookCategory.wisdom,
+    ), // Orthodox Psalms = 151 chs
     BibleBook(
       id: 27,
       name: 'Proverbs',
@@ -1071,7 +1071,7 @@ class BibleData {
     ),
     BibleBook(
       id: 29,
-      name: 'Song of Solomon',
+      name: 'Song of Songs',
       chapters: 8,
       testament: Testament.old,
       category: BookCategory.wisdom,
@@ -1197,19 +1197,19 @@ class BibleData {
       category: BookCategory.prophets,
     ), // Orthodox Baruch = 5 chs
     BibleBook(
-      id: 77,
-      name: 'Epistle of Jeremiah',
-      chapters: 1,
-      testament: Testament.old,
-      category: BookCategory.prophets,
-    ), // Separated from Baruch, New ID
-    BibleBook(
       id: 32,
       name: 'Lamentations',
       chapters: 5,
       testament: Testament.old,
       category: BookCategory.prophets,
     ),
+    BibleBook(
+      id: 77,
+      name: 'Epistle of Jeremiah',
+      chapters: 1,
+      testament: Testament.old,
+      category: BookCategory.prophets,
+    ), // Separated from Baruch, New ID
     BibleBook(
       id: 33,
       name: 'Ezekiel',
@@ -1239,8 +1239,22 @@ class BibleData {
     }
   }
 
-  /// Find a book by ID across all canons.
-  static BibleBook? findBookById(int id) {
+  /// Total number of books in [type].
+  static int getBookCountForCanon(CanonType type) =>
+      getBooksForCanon(type).length;
+
+  /// Total number of chapters in [type].
+  static int getChapterCountForCanon(CanonType type) =>
+      getBooksForCanon(type).fold<int>(0, (sum, b) => sum + b.chapters);
+
+  /// Find a book by ID, preferring [canon] when provided so canon-specific
+  /// chapter counts (e.g. Esther, Daniel, Psalms, Baruch) match the active canon.
+  static BibleBook? findBookById(int id, {CanonType? canon}) {
+    if (canon != null) {
+      for (final b in getBooksForCanon(canon)) {
+        if (b.id == id) return b;
+      }
+    }
     for (final b in orthodoxCanon) {
       if (b.id == id) return b;
     }

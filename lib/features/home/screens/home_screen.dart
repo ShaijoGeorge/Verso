@@ -17,6 +17,7 @@ import 'package:verso/core/design/tokens/colors.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/providers/package_info_provider.dart';
 import 'package:verso/core/providers/update_provider.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
@@ -1234,8 +1235,11 @@ class _ContinueReadingCard extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         info.book.getLocalizedName(bibleLanguage, canon),
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        style: AppTypography.forBibleLanguage(
+                          (textTheme.titleMedium ?? const TextStyle()).copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          bibleLanguage,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1369,8 +1373,12 @@ class _RecentActivityList extends ConsumerWidget {
                           Flexible(
                             child: Text(
                               group.book.getLocalizedName(bibleLanguage, canon),
-                              style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                              style: AppTypography.forBibleLanguage(
+                                (textTheme.titleSmall ?? const TextStyle())
+                                    .copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                bibleLanguage,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),

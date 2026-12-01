@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/data/bible_data.dart';
@@ -20,7 +19,8 @@ class ContinueReadingInfo {
   final int chaptersRead;
   final int lastChapter;
 
-  double get progress => chaptersRead / book.chapters;
+  double get progress =>
+      book.chapters > 0 ? (chaptersRead / book.chapters).clamp(0.0, 1.0) : 0.0;
 }
 
 /// Returns the most recently read book that isn't fully completed,
@@ -37,17 +37,29 @@ Future<ContinueReadingInfo?> continueReading(Ref ref) async {
   // Sort by readAt descending to find most recent
   readHistory.sort((a, b) => b.readAt!.compareTo(a.readAt!));
 
-  // Build a map of chapters read per book
+  final bookById = {for (final b in books) b.id: b};
+
+  // Build a map of chapters read per book (clamped to active canon chapters)
   final readChaptersByBook = <int, Set<int>>{};
   for (final p in readHistory) {
+    final book = bookById[p.bookId];
+    if (book == null ||
+        p.chapterNumber < 1 ||
+        p.chapterNumber > book.chapters) {
+      continue;
+    }
     readChaptersByBook.putIfAbsent(p.bookId, () => <int>{});
     readChaptersByBook[p.bookId]!.add(p.chapterNumber);
   }
 
   // Find the most recently read book that is NOT fully completed
   for (final p in readHistory) {
-    final book = books.firstWhereOrNull((b) => b.id == p.bookId);
-    if (book == null) continue;
+    final book = bookById[p.bookId];
+    if (book == null ||
+        p.chapterNumber < 1 ||
+        p.chapterNumber > book.chapters) {
+      continue;
+    }
     final readCount = readChaptersByBook[p.bookId]?.length ?? 0;
     if (readCount < book.chapters) {
       return ContinueReadingInfo(

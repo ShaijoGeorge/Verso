@@ -5,6 +5,7 @@ import 'package:verso/core/design/components/verso_card.dart';
 import 'package:verso/core/design/components/verso_circular_progress.dart';
 import 'package:verso/core/design/components/verso_section_header.dart';
 import 'package:verso/core/design/extensions.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
 import 'package:verso/features/settings/providers/settings_providers.dart';
@@ -85,6 +86,7 @@ class _TestamentRings extends ConsumerWidget {
               booksCompleted: stats.otBooksCompleted,
               totalBooks: stats.totalOTBooks,
               color: context.appColors.otColor,
+              bibleLanguage: bibleLanguage,
             ),
           ),
           // Vertical divider
@@ -102,6 +104,7 @@ class _TestamentRings extends ConsumerWidget {
               booksCompleted: stats.ntBooksCompleted,
               totalBooks: stats.totalNTBooks,
               color: context.appColors.ntColor,
+              bibleLanguage: bibleLanguage,
             ),
           ),
         ],
@@ -119,6 +122,7 @@ class _RingWidget extends StatelessWidget {
     required this.booksCompleted,
     required this.totalBooks,
     required this.color,
+    this.bibleLanguage = 'en',
   });
   final String label;
   final double progress; // 0.0 to 1.0
@@ -127,6 +131,7 @@ class _RingWidget extends StatelessWidget {
   final int booksCompleted;
   final int totalBooks;
   final Color color;
+  final String bibleLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -162,10 +167,13 @@ class _RingWidget extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-            color: scheme.onSurface,
+          style: AppTypography.forBibleLanguage(
+            TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: scheme.onSurface,
+            ),
+            bibleLanguage,
           ),
         ),
         const Gap(4),

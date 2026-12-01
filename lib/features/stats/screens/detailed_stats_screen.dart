@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:verso/core/design/extensions.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
@@ -73,6 +74,7 @@ class _DetailedStatsScreenState extends ConsumerState<DetailedStatsScreen> {
                         targetProgress: stats.otProgress,
                         color: appColors.otColor,
                         scale: 1.3,
+                        bibleLanguage: bibleLanguage,
                       ),
                       _AnimatedTestamentCircle(
                         key: ValueKey('nt_circle_$_entryKey'),
@@ -81,6 +83,7 @@ class _DetailedStatsScreenState extends ConsumerState<DetailedStatsScreen> {
                         targetProgress: stats.ntProgress,
                         color: appColors.ntColor,
                         scale: 1.3,
+                        bibleLanguage: bibleLanguage,
                       ),
                     ],
                   ),
@@ -99,6 +102,7 @@ class _DetailedStatsScreenState extends ConsumerState<DetailedStatsScreen> {
                           maxValue: stats.totalOTChapters,
                           color: appColors.otContainer,
                           textColor: appColors.otColor,
+                          bibleLanguage: bibleLanguage,
                         ),
                       ),
                       const Gap(8),
@@ -111,6 +115,7 @@ class _DetailedStatsScreenState extends ConsumerState<DetailedStatsScreen> {
                           maxValue: stats.totalNTChapters,
                           color: appColors.ntContainer,
                           textColor: appColors.ntColor,
+                          bibleLanguage: bibleLanguage,
                         ),
                       ),
                       const Gap(8),
@@ -320,11 +325,13 @@ class _AnimatedTestamentCircle extends StatelessWidget {
     required this.color,
     super.key,
     this.scale = 1.0,
+    this.bibleLanguage = 'en',
   });
   final String title;
   final double targetProgress;
   final Color color;
   final double scale;
+  final String bibleLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +375,10 @@ class _AnimatedTestamentCircle extends StatelessWidget {
           const Gap(8),
           Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+            style: AppTypography.forBibleLanguage(
+              const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+              bibleLanguage,
+            ),
           ),
         ],
       ),
@@ -384,12 +394,14 @@ class _SummaryCard extends StatelessWidget {
     required this.color,
     required this.textColor,
     super.key,
+    this.bibleLanguage = 'en',
   });
   final String label;
   final int currentValue;
   final int maxValue;
   final Color color;
   final Color textColor;
+  final String bibleLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -421,9 +433,12 @@ class _SummaryCard extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: textColor.withValues(alpha: 0.8),
+            style: AppTypography.forBibleLanguage(
+              TextStyle(
+                fontSize: 12,
+                color: textColor.withValues(alpha: 0.8),
+              ),
+              bibleLanguage,
             ),
           ),
         ],

@@ -202,11 +202,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         AppearanceStyle.amoled => Icons.brightness_1_outlined,
       };
 
-  String _canonLabel(CanonType canon) => switch (canon) {
-        CanonType.catholic => 'Catholic (73 Books)',
-        CanonType.protestant => 'Protestant (66 Books)',
-        CanonType.orthodox => 'Eastern Orthodox (78 Books)',
-      };
+  String _canonLabel(CanonType canon) {
+    final count = _canonBookCount(canon);
+    return switch (canon) {
+      CanonType.catholic => 'Catholic ($count Books)',
+      CanonType.protestant => 'Protestant ($count Books)',
+      CanonType.orthodox => 'Eastern Orthodox ($count Books)',
+    };
+  }
 
   String _canonShortLabel(CanonType canon) => switch (canon) {
         CanonType.catholic => 'Catholic',
@@ -219,20 +222,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           'Includes Deuterocanonicals (Tobit, Judith, Wisdom, etc.)',
         CanonType.protestant =>
           'Standard 66-book canon (39 Old Testament, 27 New)',
-        CanonType.orthodox => 'Includes 1 & 2 Esdras, 3 Maccabees, Psalm 151',
+        CanonType.orthodox =>
+          'Includes 1 Esdras, 3 Maccabees, Prayer of Manasseh, Psalm 151',
       };
 
-  int _canonBookCount(CanonType canon) => switch (canon) {
-        CanonType.catholic => 73,
-        CanonType.protestant => 66,
-        CanonType.orthodox => 78,
-      };
+  int _canonBookCount(CanonType canon) => BibleData.getBookCountForCanon(canon);
 
-  int _canonChapterCount(CanonType canon) => switch (canon) {
-        CanonType.catholic => 1334,
-        CanonType.protestant => 1189,
-        CanonType.orthodox => 1515,
-      };
+  int _canonChapterCount(CanonType canon) =>
+      BibleData.getChapterCountForCanon(canon);
 
   String _bibleLanguageLabel(String langCode) => switch (langCode) {
         'ml' => 'മലയാളം (Malayalam)',

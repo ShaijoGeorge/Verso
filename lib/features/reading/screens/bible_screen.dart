@@ -6,6 +6,7 @@ import 'package:verso/core/design/components/verso_snackbar.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
 import 'package:verso/data/local/entities/user_settings.dart';
@@ -157,14 +158,20 @@ class BibleScreen extends ConsumerWidget {
                 boxShadow: isLight ? AppShadows.sm : null,
               ),
               labelColor: scheme.primary,
-              labelStyle: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                fontSize: 13.5,
+              labelStyle: AppTypography.forBibleLanguage(
+                (textTheme.titleSmall ?? const TextStyle()).copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13.5,
+                ),
+                bibleLanguage,
               ),
               unselectedLabelColor: scheme.onSurfaceVariant,
-              unselectedLabelStyle: textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: 13.5,
+              unselectedLabelStyle: AppTypography.forBibleLanguage(
+                (textTheme.titleSmall ?? const TextStyle()).copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+                bibleLanguage,
               ),
               tabs: [
                 Tab(

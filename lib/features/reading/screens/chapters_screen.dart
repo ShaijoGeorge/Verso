@@ -13,6 +13,7 @@ import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
+import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/utils/app_error_handler.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/data/bible_book_names.dart';
@@ -66,19 +67,24 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
     };
     final bibleLanguage = settings?.bibleLanguage ?? 'en';
     final canon = settings?.canon ?? CanonType.catholic;
-    final localizedBookName =
-        widget.book.getLocalizedName(bibleLanguage, canon);
+    final activeBook =
+        BibleData.findBookById(widget.book.id, canon: canon) ?? widget.book;
+    final localizedBookName = activeBook.getLocalizedName(bibleLanguage, canon);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(localizedBookName),
+        title: Text(
+          localizedBookName,
+          style: AppTypography.bibleFontOrNull(bibleLanguage),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
-              onPressed:
-                  _isMarkingRead ? null : () => _markAllRead(localizedBookName),
+              onPressed: _isMarkingRead
+                  ? null
+                  : () => _markAllRead(localizedBookName, activeBook),
               style: TextButton.styleFrom(
                 backgroundColor: scheme.primary.withValues(alpha: 0.1),
                 foregroundColor: scheme.primary,
@@ -106,7 +112,13 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
           ),
         ],
       ),
-      body: _buildBody(progressAsync, bibleLanguage, canon, localizedBookName),
+      body: _buildBody(
+        progressAsync,
+        bibleLanguage,
+        canon,
+        localizedBookName,
+        activeBook,
+      ),
     );
   }
 
@@ -115,6 +127,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
     String bibleLanguage,
     CanonType canon,
     String localizedBookName,
+    BibleBook activeBook,
   ) {
     // On first load (no data yet), show spinner.
     // On refresh (provider invalidated but previous data exists), keep
@@ -125,31 +138,33 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
     if (progressAsync.hasError && !progressAsync.hasValue) {
       return ErrorStateWidget(
         error: progressAsync.error!,
-        onRetry: () => ref.invalidate(bookProgressProvider(widget.book.id)),
+        onRetry: () => ref.invalidate(bookProgressProvider(activeBook.id)),
       );
     }
 
     final progressList = progressAsync.value ?? [];
     final readDataMap = <int, DateTime?>{};
-    var readCount = 0;
 
     for (final p in progressList) {
-      if (p.isRead) {
+      if (p.isRead &&
+          p.chapterNumber >= 1 &&
+          p.chapterNumber <= activeBook.chapters) {
         readDataMap[p.chapterNumber] = p.readAt;
-        readCount++;
       }
     }
 
-    final progress =
-        widget.book.chapters > 0 ? readCount / widget.book.chapters : 0.0;
-    final isComplete = readCount >= widget.book.chapters;
+    final readCount = readDataMap.length;
+    final progress = activeBook.chapters > 0
+        ? (readCount / activeBook.chapters).clamp(0.0, 1.0)
+        : 0.0;
+    final isComplete = readCount >= activeBook.chapters;
 
     return CustomScrollView(
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
           child: _HeroHeader(
-            book: widget.book,
+            book: activeBook,
             readCount: readCount,
             progress: progress,
             isComplete: isComplete,
@@ -206,7 +221,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
                     try {
                       final newStreak =
                           await ref.read(readingServiceProvider).toggleChapter(
-                                widget.book.id,
+                                activeBook.id,
                                 chapterNum,
                                 newStatus,
                               );
@@ -224,7 +239,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
                   },
                 );
               },
-              childCount: widget.book.chapters,
+              childCount: activeBook.chapters,
             ),
           ),
         ),
@@ -232,14 +247,17 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
     );
   }
 
-  Future<void> _markAllRead(String localizedBookName) async {
+  Future<void> _markAllRead(
+    String localizedBookName,
+    BibleBook activeBook,
+  ) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppRadii.borderRadiusXL),
         title: const Text('Mark all as read?'),
         content: Text(
-          'This will mark all ${widget.book.chapters} chapters of $localizedBookName as read.',
+          'This will mark all ${activeBook.chapters} chapters of $localizedBookName as read.',
         ),
         actions: [
           TextButton(
@@ -259,7 +277,7 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
       try {
         final newStreak = await ref
             .read(readingServiceProvider)
-            .markBookAsRead(widget.book.id, widget.book.chapters);
+            .markBookAsRead(activeBook.id, activeBook.chapters);
         if (mounted) {
           if (newStreak != null) {
             _celebrateStreak(newStreak);
@@ -373,11 +391,15 @@ class _HeroHeader extends ConsumerWidget {
                           book.category
                               .getLocalizedDisplayName(bibleLanguage)
                               .toUpperCase(),
-                          style: textTheme.labelSmall?.copyWith(
-                            color: palette.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 9.5,
-                            letterSpacing: 1.1,
+                          style: AppTypography.forBibleLanguage(
+                            (textTheme.labelSmall ?? const TextStyle())
+                                .copyWith(
+                              color: palette.primary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 9.5,
+                              letterSpacing: 1.1,
+                            ),
+                            bibleLanguage,
                           ),
                         ),
                       ),
@@ -386,8 +408,12 @@ class _HeroHeader extends ConsumerWidget {
                       // Book name
                       Text(
                         localizedBookName,
-                        style: textTheme.displaySmall?.copyWith(
-                          color: scheme.onSurface,
+                        style: AppTypography.forBibleLanguage(
+                          (textTheme.displaySmall ?? const TextStyle())
+                              .copyWith(
+                            color: scheme.onSurface,
+                          ),
+                          bibleLanguage,
                         ),
                       ),
                       const Gap(4),
