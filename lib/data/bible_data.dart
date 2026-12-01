@@ -716,7 +716,7 @@ class BibleData {
     ),
     BibleBook(
       id: 29,
-      name: 'Song of Solomon',
+      name: 'Song of Songs',
       chapters: 8,
       testament: Testament.old,
       category: BookCategory.wisdom,
@@ -1071,7 +1071,7 @@ class BibleData {
     ),
     BibleBook(
       id: 29,
-      name: 'Song of Solomon',
+      name: 'Song of Songs',
       chapters: 8,
       testament: Testament.old,
       category: BookCategory.wisdom,

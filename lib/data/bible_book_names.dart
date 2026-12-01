@@ -220,6 +220,7 @@ extension BibleBookLocalization on BibleBook {
       6: ['ജോഷ്വ', 'ജോഷ്വാ', 'യോശുവ'],
       7: ['ന്യായാധിപന്മാർ'],
       23: ['പ്രഭാഷകൻ', 'സിറാക്ക്'],
+      29: ['Song of Solomon', 'Song of Songs', 'Canticle of Canticles'],
       31: ['ജറെമിയാ', 'ജെറെമിയ', 'യിരെമ്യാവ്'],
       49: ['ലൂക്കാ', 'ലൂക്കോസ്', 'ലൂക്കൊസ്'],
       51: [
