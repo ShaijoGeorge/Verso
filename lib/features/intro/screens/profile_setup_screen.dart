@@ -580,17 +580,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
       children: [
         _buildCanonOption(
           title: 'Catholic',
-          subtitle: '73 Books (Includes Deuterocanonicals)',
+          subtitle:
+              '${BibleData.getBookCountForCanon(CanonType.catholic)} Books (Includes Deuterocanonicals)',
           value: CanonType.catholic,
         ),
         _buildCanonOption(
           title: 'Protestant',
-          subtitle: '66 Books',
+          subtitle:
+              '${BibleData.getBookCountForCanon(CanonType.protestant)} Books',
           value: CanonType.protestant,
         ),
         _buildCanonOption(
           title: 'Eastern Orthodox',
-          subtitle: '78 Books',
+          subtitle:
+              '${BibleData.getBookCountForCanon(CanonType.orthodox)} Books',
           value: CanonType.orthodox,
         ),
       ],
