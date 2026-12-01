@@ -5,6 +5,7 @@
 /// ```
 library;
 
+export 'components/verso_banner_card.dart';
 export 'components/verso_bottom_sheet.dart';
 export 'components/verso_button.dart';
 // Components
@@ -21,6 +22,7 @@ export 'components/verso_streak_freeze_overlay.dart';
 export 'extensions.dart';
 // Profiles
 export 'profiles/theme_profiles.dart';
+export 'seasonal_theme.dart';
 // Theme
 export 'theme.dart';
 // Tokens

@@ -28,6 +28,7 @@ class SettingsRepository {
   static const _kFontScaleFactorKey = 'in_app_font_scale_factor';
   static const _kCanonTypeKey = 'canon_type';
   static const _kBibleLanguageKey = 'bible_language';
+  static const _kChristmasAnimationEnabledKey = 'christmas_animation_enabled';
   // Legacy key - migrated on first read
   static const _kLegacyThemeKey = 'is_dark_mode';
 
@@ -162,6 +163,13 @@ class SettingsRepository {
           'catholic',
       bibleLanguage:
           _readScoped(prefs, _kBibleLanguageKey, uid, prefs.getString) ?? 'en',
+      christmasAnimationEnabled: _readScoped(
+            prefs,
+            _kChristmasAnimationEnabledKey,
+            uid,
+            prefs.getBool,
+          ) ??
+          true,
     );
   }
 
@@ -635,6 +643,20 @@ class SettingsRepository {
       _kBibleLanguageKey,
       uid,
       (key) => prefs.setString(key, langCode),
+    );
+  }
+
+  Future<void> setChristmasAnimationEnabled(
+    bool enabled, {
+    String? userId,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final uid = _resolveUserId(userId);
+    await _writeScoped(
+      prefs,
+      _kChristmasAnimationEnabledKey,
+      uid,
+      (key) => prefs.setBool(key, enabled),
     );
   }
 
