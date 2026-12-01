@@ -51,3 +51,6 @@ app.*.map.json
 key.properties
 *.jks
 *.keystore
+
+# Local developer notes
+/DEV_NOTES.md

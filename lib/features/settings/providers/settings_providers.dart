@@ -166,6 +166,16 @@ class CurrentSettings extends _$CurrentSettings {
         .syncBibleLanguageToCloud(langCode);
     ref.invalidateSelf(); // Refresh UI
   }
+
+  Future<void> setChristmasAnimationEnabled(bool enabled) async {
+    final current = _current;
+    if (current == null) return;
+    state = AsyncData(current.copyWith(christmasAnimationEnabled: enabled));
+    await ref
+        .read(settingsRepositoryProvider)
+        .setChristmasAnimationEnabled(enabled);
+    ref.invalidateSelf(); // Refresh UI
+  }
 }
 
 /// Alias for compatibility

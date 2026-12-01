@@ -35,7 +35,14 @@ class _ChaptersScreenState extends ConsumerState<ChaptersScreen> {
   bool _isMarkingRead = false;
 
   Future<void> _celebrateStreak(int streak) async {
-    VersoConfetti.show(context, streak: streak);
+    final animationsEnabled =
+        ref.read(currentSettingsProvider).value?.christmasAnimationEnabled ??
+            true;
+    VersoConfetti.show(
+      context,
+      streak: streak,
+      isSeasonalAnimationEnabled: animationsEnabled,
+    );
     if (streak >= 30 && streak % 30 == 0) {
       final uid = Supabase.instance.client.auth.currentUser?.id ?? '';
       if (uid.isNotEmpty) {
