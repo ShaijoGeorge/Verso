@@ -1,10 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:verso/core/providers/connectivity_provider.dart';
 import 'package:verso/data/bible_data.dart';
-import 'package:verso/data/local/entities/reading_progress.dart';
-import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/reading/providers/reading_providers.dart';
 
 part 'activity_providers.g.dart';
@@ -106,47 +102,6 @@ class ActivityGroup {
   }
 }
 
-// --- CORE OFFLINE-FIRST LOGIC ---
-
-/// Fetches reading history. Handles network checks, caching, and optimistic UI updates.
-Future<List<ReadingProgress>> _fetchOfflineFirstHistory(Ref ref) async {
-  final repo = ref.watch(bibleRepositoryProvider);
-  final isConnected = ref.watch(connectivityProvider);
-  final cacheService = ref.watch(offlineCacheServiceProvider);
-  ref.watch(authUserProvider);
-  final userId = Supabase.instance.client.auth.currentUser?.id ??
-      ref.watch(authUserProvider).value?.id ??
-      '';
-
-  if (userId.isEmpty) return [];
-
-  var history = <ReadingProgress>[];
-
-  if (isConnected) {
-    try {
-      // 1. Try fetching fresh data from the cloud
-      history = await repo.getAllProgressSnapshot();
-      // 2. Silently cache it for the next time we go offline
-      await cacheService.cacheProgress(history, userId: userId);
-    } catch (_) {
-      // If the network call fails (e.g., spotty connection), fallback to cache
-      history = await cacheService.getCachedProgress(userId);
-    }
-  } else {
-    // 3. We are definitively offline, use the cache
-    history = await cacheService.getCachedProgress(userId);
-  }
-
-  // 4. Merge any pending actions the user JUST took
-  // so the History immediately reflects their progress even before it syncs.
-  final queue = await cacheService.getWriteQueue();
-  if (queue.isNotEmpty) {
-    history = cacheService.mergeWithPendingWrites(history, queue, userId);
-  }
-
-  return history;
-}
-
 // --- Providers ---
 
 @riverpod
@@ -155,9 +110,10 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
   final filter = ref.watch(activityFilterStateProvider);
   final activeBooks = ref.watch(activeCanonBooksProvider);
 
-  // Use our new Offline-First helper, and copy to a mutable list so we can sort it
-  final rawHistory = await _fetchOfflineFirstHistory(ref);
-  final allHistory = List<ReadingProgress>.from(rawHistory);
+  // Single source of truth: read from globalProgressProvider so Recent Activity,
+  // Reading Journal, Chapters Grid, Streaks, and Analytics always match.
+  final rawHistory = await ref.watch(globalProgressProvider.future);
+  final allHistory = rawHistory.where((p) => p.isRead).toList();
 
   // Detect Completed Books
   final bookCompletionTimes = <int, DateTime>{};
@@ -246,6 +202,8 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
       final timeDiff =
           lastGroup.timestamp.difference(localReadAt).inMinutes.abs();
       if (lastGroup.book.id == book.id &&
+          lastGroup.timestamp.year == localReadAt.year &&
+          lastGroup.timestamp.month == localReadAt.month &&
           lastGroup.timestamp.day == localReadAt.day &&
           timeDiff < 2) {
         lastGroup.chapters.add(entry.chapterNumber);
@@ -283,9 +241,9 @@ Future<Map<DateTime, List<ActivityGroup>>> activityLog(Ref ref) async {
 @riverpod
 Future<List<BibleBook>> booksWithActivity(Ref ref) async {
   final activeBooks = ref.watch(activeCanonBooksProvider);
-  // Use our new Offline-First helper so the dropdown works offline!
-  final allHistory = await _fetchOfflineFirstHistory(ref);
-  final bookIds = allHistory.map((p) => p.bookId).toSet();
+  final rawHistory = await ref.watch(globalProgressProvider.future);
+  final bookIds =
+      rawHistory.where((p) => p.isRead).map((p) => p.bookId).toSet();
 
   return activeBooks.where((b) => bookIds.contains(b.id)).toList();
 }
