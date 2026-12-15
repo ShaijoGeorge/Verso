@@ -1,13 +1,65 @@
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/core/constants.dart';
 
+/// Normalized credential payload obtained from Google Sign-In.
+class GoogleIdCredentials {
+  const GoogleIdCredentials({
+    required this.idToken,
+    this.email,
+    this.displayName,
+  });
+
+  final String idToken;
+  final String? email;
+  final String? displayName;
+}
+
+/// Typed exception representing user cancellation, configuration issues, or
+/// safe identity-linking rejections during Google Sign-In.
+class GoogleAuthFlowException implements Exception {
+  const GoogleAuthFlowException(
+    this.message, {
+    this.isCancellation = false,
+    this.isConfigurationError = false,
+    this.isAccountConflict = false,
+  });
+
+  final String message;
+  final bool isCancellation;
+  final bool isConfigurationError;
+  final bool isAccountConflict;
+
+  @override
+  String toString() => message;
+}
+
+typedef GoogleCredentialProvider = Future<GoogleIdCredentials?> Function({
+  bool forceAccountSelection,
+});
+
 class AuthRepository {
-  AuthRepository(this._supabase) {
+  AuthRepository(
+    this._supabase, {
+    GoogleCredentialProvider? googleCredentialProvider,
+    Future<void> Function()? googleSignOutHandler,
+    Future<bool> Function()? googleInitHandler,
+  })  : _googleCredentialProvider = googleCredentialProvider,
+        _googleSignOutHandler = googleSignOutHandler,
+        _googleInitHandler = googleInitHandler {
     _initPendingEmail();
   }
 
   final SupabaseClient _supabase;
+  final GoogleCredentialProvider? _googleCredentialProvider;
+  final Future<void> Function()? _googleSignOutHandler;
+  final Future<bool> Function()? _googleInitHandler;
+
+  static Future<bool>? _googleInitFuture;
+  static bool _googleInitialized = false;
+
   static const _pendingEmailKey = 'pending_email_change';
   String? _pendingEmail;
 
@@ -78,12 +130,222 @@ class AuthRepository {
     }
   }
 
+  /// Ensures `GoogleSignIn.instance` is initialized once with platform-safe
+  /// client identifiers. Returns `true` when ready, or `false` if Web client
+  /// configuration is missing.
+  Future<bool> ensureGoogleInitialized() {
+    final handler = _googleInitHandler;
+    if (handler != null) {
+      return handler();
+    }
+    return _googleInitFuture ??= _initializeGoogleSignIn();
+  }
+
+  Future<bool> _initializeGoogleSignIn() async {
+    try {
+      final webClientId = AppConstants.googleWebClientId.trim();
+      final iosClientId = AppConstants.googleIosClientId.trim();
+
+      if (kIsWeb) {
+        // `serverClientId` is unsupported on Web; `clientId` comes from env or
+        // `<meta name="google-signin-client_id" ...>` in web/index.html.
+        await GoogleSignIn.instance.initialize(
+          clientId: webClientId.isNotEmpty ? webClientId : null,
+        );
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        // Android uses `serverClientId` (from env or google-services.json).
+        await GoogleSignIn.instance.initialize(
+          serverClientId: webClientId.isNotEmpty ? webClientId : null,
+        );
+      } else {
+        await GoogleSignIn.instance.initialize(
+          clientId: iosClientId.isNotEmpty ? iosClientId : null,
+          serverClientId: webClientId.isNotEmpty ? webClientId : null,
+        );
+      }
+      _googleInitialized = true;
+      return true;
+    } catch (_) {
+      if (!kIsWeb) {
+        _googleInitFuture = null;
+      }
+      _googleInitialized = false;
+      return false;
+    }
+  }
+
+  /// Signs in (or links/creates a user via Supabase Auth's native ID token
+  /// flow) using the official `google_sign_in` plugin on Android and iOS.
+  Future<AuthResponse> signInWithGoogle({
+    bool forceAccountSelection = false,
+  }) async {
+    final GoogleIdCredentials credentials;
+    final customProvider = _googleCredentialProvider;
+
+    if (customProvider != null) {
+      final provided = await customProvider(
+        forceAccountSelection: forceAccountSelection,
+      );
+      if (provided == null) {
+        throw const GoogleAuthFlowException(
+          'Google sign-in was canceled.',
+          isCancellation: true,
+        );
+      }
+      credentials = provided;
+    } else {
+      final initialized = await ensureGoogleInitialized();
+      if (!initialized) {
+        throw const GoogleAuthFlowException(
+          'Google Sign-In is not configured for this build yet.',
+          isConfigurationError: true,
+        );
+      }
+
+      if (!GoogleSignIn.instance.supportsAuthenticate()) {
+        throw const GoogleAuthFlowException(
+          'Please use the Google Sign-In button shown on screen.',
+          isConfigurationError: true,
+        );
+      }
+
+      if (forceAccountSelection) {
+        await _signOutGoogleSafely();
+      }
+
+      final GoogleSignInAccount googleUser;
+      try {
+        googleUser = await GoogleSignIn.instance.authenticate();
+      } on GoogleSignInException catch (e) {
+        throw _mapGooglePluginException(e);
+      }
+
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null || idToken.trim().isEmpty) {
+        throw const GoogleAuthFlowException(
+          'Google did not return an ID token. Check that your Web Client ID is configured.',
+          isConfigurationError: true,
+        );
+      }
+
+      credentials = GoogleIdCredentials(
+        idToken: idToken,
+        email: googleUser.email,
+        displayName: googleUser.displayName,
+      );
+    }
+
+    return signInWithGoogleIdToken(credentials.idToken);
+  }
+
+  /// Completes Supabase authentication with a verified Google [idToken].
+  ///
+  /// Uses Supabase Auth's `signInWithIdToken` so existing email/password users
+  /// sharing a verified Google email retain their original `user.id`, metadata,
+  /// and progress via Supabase's built-in automatic identity linking.
+  Future<AuthResponse> signInWithGoogleIdToken(String idToken) async {
+    final trimmedToken = idToken.trim();
+    if (trimmedToken.isEmpty) {
+      throw const GoogleAuthFlowException(
+        'Google did not return an ID token.',
+        isConfigurationError: true,
+      );
+    }
+
+    try {
+      final response = await _supabase.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: trimmedToken,
+      );
+      if (response.session == null || response.user == null) {
+        throw const GoogleAuthFlowException(
+          'Could not complete sign-in with Google. Please try again.',
+        );
+      }
+      return response;
+    } on AuthException catch (e) {
+      final code = e.code?.toLowerCase();
+      final msgLower = e.message.toLowerCase();
+
+      if (e is AuthRetryableFetchException ||
+          msgLower.contains('failed host lookup') ||
+          msgLower.contains('socketexception')) {
+        rethrow;
+      }
+
+      if (code == 'identity_already_exists' ||
+          code == 'email_conflict_identity_not_deletable' ||
+          code == 'email_exists' ||
+          code == 'manual_linking_disabled' ||
+          msgLower.contains('identity is already linked') ||
+          msgLower.contains('email_exists') ||
+          msgLower.contains('manual linking')) {
+        throw const GoogleAuthFlowException(
+          'This Google account could not be automatically linked to your '
+          'existing Verso account. Please sign in with your email and '
+          'password instead so your existing account stays safe.',
+          isAccountConflict: true,
+        );
+      }
+
+      if (code == 'provider_disabled' ||
+          msgLower.contains('provider is not enabled')) {
+        throw const GoogleAuthFlowException(
+          'Google Sign-In is not enabled on the authentication server.',
+          isConfigurationError: true,
+        );
+      }
+
+      rethrow;
+    }
+  }
+
+  GoogleAuthFlowException _mapGooglePluginException(GoogleSignInException e) {
+    return switch (e.code) {
+      GoogleSignInExceptionCode.canceled ||
+      GoogleSignInExceptionCode.interrupted =>
+        const GoogleAuthFlowException(
+          'Google sign-in was canceled.',
+          isCancellation: true,
+        ),
+      GoogleSignInExceptionCode.clientConfigurationError ||
+      GoogleSignInExceptionCode.providerConfigurationError =>
+        const GoogleAuthFlowException(
+          'Google Sign-In is not configured properly for this build yet.',
+          isConfigurationError: true,
+        ),
+      GoogleSignInExceptionCode.uiUnavailable => const GoogleAuthFlowException(
+          'Unable to open Google Sign-In right now. Please try again.',
+        ),
+      _ => GoogleAuthFlowException(
+          e.description?.trim().isNotEmpty ?? false
+              ? e.description!.trim()
+              : 'Google Sign-In failed. Please try again.',
+        ),
+    };
+  }
+
+  Future<void> _signOutGoogleSafely() async {
+    try {
+      final handler = _googleSignOutHandler;
+      if (handler != null) {
+        await handler();
+        return;
+      }
+      if (_googleInitialized) {
+        await GoogleSignIn.instance.signOut();
+      }
+    } catch (_) {
+      // Best-effort cleanup only; never block Supabase sign-out or switch-account
+    }
+  }
+
   // Sign Out
   Future<void> signOut({SignOutScope scope = SignOutScope.global}) async {
     try {
       await _supabase.auth.signOut(scope: scope);
-    } catch (e) {
-      rethrow;
+    } finally {
+      await _signOutGoogleSafely();
     }
   }
 

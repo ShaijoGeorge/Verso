@@ -153,7 +153,9 @@ class SavedAccountsService {
     final refreshToken = session.refreshToken;
     if (refreshToken == null || refreshToken.isEmpty) return Future.value();
 
-    final fullName = (user.userMetadata?['full_name'] as String?)?.trim();
+    final fullName = (user.userMetadata?['full_name'] as String? ??
+            user.userMetadata?['name'] as String?)
+        ?.trim();
     final displayName = (fullName != null && fullName.isNotEmpty)
         ? fullName
         : (user.email?.split('@').first ?? 'User');

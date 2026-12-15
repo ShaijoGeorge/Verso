@@ -98,7 +98,10 @@ String userName(Ref ref) {
   ref.watch(authUserProvider);
   final user = Supabase.instance.client.auth.currentUser ??
       ref.watch(authUserProvider).value;
-  final fullName = user?.userMetadata?['full_name'] as String? ?? '';
+  final fullName = (user?.userMetadata?['full_name'] as String? ??
+          user?.userMetadata?['name'] as String? ??
+          '')
+      .trim();
   if (fullName.isEmpty) return 'Reader';
   // Return first name only
   return fullName.split(' ').first;
