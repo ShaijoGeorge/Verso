@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/core/constants.dart';
+import 'package:verso/features/auth/services/saved_accounts_service.dart';
 
 /// Normalized credential payload obtained from Google Sign-In.
 class GoogleIdCredentials {
@@ -43,19 +44,38 @@ typedef GoogleCredentialProvider = Future<GoogleIdCredentials?> Function({
 class AuthRepository {
   AuthRepository(
     this._supabase, {
+    SavedAccountsService? savedAccountsService,
     GoogleCredentialProvider? googleCredentialProvider,
     Future<void> Function()? googleSignOutHandler,
     Future<bool> Function()? googleInitHandler,
-  })  : _googleCredentialProvider = googleCredentialProvider,
+  })  : _savedAccountsService = savedAccountsService,
+        _googleCredentialProvider = googleCredentialProvider,
         _googleSignOutHandler = googleSignOutHandler,
         _googleInitHandler = googleInitHandler {
     _initPendingEmail();
   }
 
   final SupabaseClient _supabase;
+  final SavedAccountsService? _savedAccountsService;
   final GoogleCredentialProvider? _googleCredentialProvider;
   final Future<void> Function()? _googleSignOutHandler;
   final Future<bool> Function()? _googleInitHandler;
+
+  static String? _nonEmpty(Object? value) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// Resolves the user's display name, prioritizing `preferred_name` so
+  /// third-party OAuth claims never override an existing Verso profile name.
+  static String resolveDisplayName(User? user, {String fallback = ''}) {
+    final meta = user?.userMetadata;
+    return _nonEmpty(meta?['preferred_name']) ??
+        _nonEmpty(meta?['full_name']) ??
+        _nonEmpty(meta?['name']) ??
+        fallback;
+  }
 
   static Future<bool>? _googleInitFuture;
   static bool _googleInitialized = false;
@@ -108,10 +128,14 @@ class AuthRepository {
   // Sign Up
   Future<void> signUp(String email, String password, String username) async {
     try {
+      final trimmedName = username.trim();
       await _supabase.auth.signUp(
         email: email,
         password: password,
-        data: {'full_name': username}, // We store the name in metadata
+        data: {
+          'full_name': trimmedName,
+          'preferred_name': trimmedName,
+        }, // We store the name in metadata
       );
     } catch (e) {
       rethrow;
@@ -121,12 +145,30 @@ class AuthRepository {
   // Sign In (This was missing before)
   Future<void> signIn(String email, String password) async {
     try {
-      await _supabase.auth.signInWithPassword(
+      final response = await _supabase.auth.signInWithPassword(
         email: email,
         password: password,
       );
+      await _backfillPreferredNameIfMissing(response.user);
     } catch (e) {
       rethrow;
+    }
+  }
+
+  Future<void> _backfillPreferredNameIfMissing(User? user) async {
+    if (user == null) return;
+    final meta = user.userMetadata;
+    if (_nonEmpty(meta?['preferred_name']) != null) return;
+    final existingName =
+        _nonEmpty(meta?['full_name']) ?? _nonEmpty(meta?['name']);
+    if (existingName == null) return;
+
+    try {
+      await _supabase.auth.updateUser(
+        UserAttributes(data: {'preferred_name': existingName}),
+      );
+    } catch (_) {
+      // Non-fatal backfill; never block password sign-in
     }
   }
 
@@ -235,15 +277,21 @@ class AuthRepository {
       );
     }
 
-    return signInWithGoogleIdToken(credentials.idToken);
+    return signInWithGoogleIdToken(
+      credentials.idToken,
+      googleDisplayName: credentials.displayName,
+    );
   }
 
   /// Completes Supabase authentication with a verified Google [idToken].
   ///
   /// Uses Supabase Auth's `signInWithIdToken` so existing email/password users
-  /// sharing a verified Google email retain their original `user.id`, metadata,
-  /// and progress via Supabase's built-in automatic identity linking.
-  Future<AuthResponse> signInWithGoogleIdToken(String idToken) async {
+  /// sharing a verified Google email retain their original `user.id`,
+  /// profile name, metadata, and progress via automatic identity linking.
+  Future<AuthResponse> signInWithGoogleIdToken(
+    String idToken, {
+    String? googleDisplayName,
+  }) async {
     final trimmedToken = idToken.trim();
     if (trimmedToken.isEmpty) {
       throw const GoogleAuthFlowException(
@@ -252,17 +300,26 @@ class AuthRepository {
       );
     }
 
+    final preAuthUser = _supabase.auth.currentUser;
+    final preLoginSavedNames = await _loadSavedDisplayNames();
+
     try {
       final response = await _supabase.auth.signInWithIdToken(
         provider: OAuthProvider.google,
         idToken: trimmedToken,
       );
-      if (response.session == null || response.user == null) {
+      final user = response.user;
+      if (response.session == null || user == null) {
         throw const GoogleAuthFlowException(
           'Could not complete sign-in with Google. Please try again.',
         );
       }
-      return response;
+      return await _preserveOrInitializeDisplayName(
+        response,
+        preAuthUser: preAuthUser,
+        preLoginSavedNames: preLoginSavedNames,
+        googleDisplayName: googleDisplayName,
+      );
     } on AuthException catch (e) {
       final code = e.code?.toLowerCase();
       final msgLower = e.message.toLowerCase();
@@ -386,15 +443,124 @@ class AuthRepository {
     }
   }
 
+  Future<Map<String, String>> _loadSavedDisplayNames() async {
+    final service = _savedAccountsService;
+    if (service == null) return const {};
+    try {
+      final accounts = await service.getSavedAccounts();
+      return {
+        for (final acc in accounts)
+          if (acc.userId.isNotEmpty && acc.displayName.trim().isNotEmpty)
+            acc.userId: acc.displayName.trim(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<AuthResponse> _preserveOrInitializeDisplayName(
+    AuthResponse response, {
+    required User? preAuthUser,
+    required Map<String, String> preLoginSavedNames,
+    required String? googleDisplayName,
+  }) async {
+    final user = response.user;
+    if (user == null) return response;
+
+    final meta = user.userMetadata;
+    final cleanGoogleName = _nonEmpty(googleDisplayName);
+
+    var existingName = _nonEmpty(meta?['preferred_name']);
+
+    if (existingName == null &&
+        preAuthUser != null &&
+        preAuthUser.id == user.id) {
+      existingName = _nonEmpty(preAuthUser.userMetadata?['preferred_name']) ??
+          _nonEmpty(preAuthUser.userMetadata?['full_name']) ??
+          _nonEmpty(preAuthUser.userMetadata?['name']);
+    }
+
+    if (existingName == null) {
+      for (final identity in user.identities ?? const <UserIdentity>[]) {
+        if (identity.provider.toLowerCase() == 'google') continue;
+        final data = identity.identityData;
+        final nonGoogleName = _nonEmpty(data?['preferred_name']) ??
+            _nonEmpty(data?['full_name']) ??
+            _nonEmpty(data?['name']);
+        if (nonGoogleName != null) {
+          existingName = nonGoogleName;
+          break;
+        }
+      }
+    }
+
+    if (existingName == null) {
+      final savedName = _nonEmpty(preLoginSavedNames[user.id]);
+      final emailPrefix = user.email?.split('@').first;
+      if (savedName != null && savedName != emailPrefix) {
+        existingName = savedName;
+      }
+    }
+
+    // If the server preserved a full_name distinct from Google's display name,
+    // keep that existing name rather than letting Google overwrite it.
+    if (existingName == null) {
+      final serverFullName = _nonEmpty(meta?['full_name']);
+      if (cleanGoogleName != null &&
+          serverFullName != null &&
+          serverFullName != cleanGoogleName) {
+        existingName = serverFullName;
+      }
+    }
+
+    final targetName = existingName ??
+        cleanGoogleName ??
+        _nonEmpty(meta?['full_name']) ??
+        _nonEmpty(meta?['name']);
+
+    if (targetName == null) return response;
+
+    final needsSync = meta?['full_name'] != targetName ||
+        meta?['preferred_name'] != targetName;
+    if (!needsSync) return response;
+
+    try {
+      final updated = await _supabase.auth.updateUser(
+        UserAttributes(
+          data: {
+            'full_name': targetName,
+            'preferred_name': targetName,
+          },
+        ),
+      );
+      return AuthResponse(
+        session: _supabase.auth.currentSession ?? response.session,
+        user: updated.user ?? _supabase.auth.currentUser ?? response.user,
+      );
+    } catch (_) {
+      // Never block sign-in if metadata sync transiently fails.
+      return response;
+    }
+  }
+
   /// Merges [data] into the current user's metadata without overwriting
   /// existing fields (e.g. full_name set during sign-up is preserved).
   /// Safe to call even if the user isn't logged in - it's a no-op then.
   Future<void> updateUserMetadata(Map<String, dynamic> data) async {
     if (_supabase.auth.currentUser == null) return;
 
+    final payload = Map<String, dynamic>.from(data);
+    if (payload.containsKey('full_name') &&
+        !payload.containsKey('preferred_name')) {
+      final explicitName = _nonEmpty(payload['full_name']);
+      if (explicitName != null) {
+        payload['preferred_name'] = explicitName;
+      }
+    }
+
     try {
       // Supabase merges the new map into existing metadata - safe, non-destructive
-      await _supabase.auth.updateUser(UserAttributes(data: data));
+      await _supabase.auth.updateUser(UserAttributes(data: payload));
     } catch (e) {
       rethrow;
     }

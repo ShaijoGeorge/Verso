@@ -153,23 +153,51 @@ class SavedAccountsService {
     final refreshToken = session.refreshToken;
     if (refreshToken == null || refreshToken.isEmpty) return Future.value();
 
-    final fullName = (user.userMetadata?['full_name'] as String? ??
-            user.userMetadata?['name'] as String?)
-        ?.trim();
-    final displayName = (fullName != null && fullName.isNotEmpty)
-        ? fullName
-        : (user.email?.split('@').first ?? 'User');
+    return _enqueue(() async {
+      final existing = await _getSavedAccounts();
+      SavedAccount? existingAccount;
+      for (final acc in existing) {
+        if (acc.userId == user.id) {
+          existingAccount = acc;
+          break;
+        }
+      }
 
-    final account = SavedAccount(
-      userId: user.id,
-      email: user.email ?? '',
-      displayName: displayName,
-      avatarUrl: user.userMetadata?['avatar_url'] as String?,
-      refreshToken: refreshToken,
-      lastActive: DateTime.now(),
-    );
+      final preferredName =
+          (user.userMetadata?['preferred_name'] as String?)?.trim();
+      final metadataName = (user.userMetadata?['full_name'] as String? ??
+              user.userMetadata?['name'] as String?)
+          ?.trim();
+      final emailPrefix = user.email?.split('@').first;
+      final existingDisplayName = existingAccount?.displayName.trim();
 
-    return _enqueue(() => _saveOrUpdateAccount(account));
+      String displayName;
+      if (preferredName != null && preferredName.isNotEmpty) {
+        displayName = preferredName;
+      } else if (existingDisplayName != null &&
+          existingDisplayName.isNotEmpty &&
+          existingDisplayName != emailPrefix) {
+        // Preserve a previously stored name until preferred_name is synced,
+        // preventing Google OAuth claims on AuthChangeEvent.signedIn from
+        // overwriting an existing user's saved display name.
+        displayName = existingDisplayName;
+      } else if (metadataName != null && metadataName.isNotEmpty) {
+        displayName = metadataName;
+      } else {
+        displayName = emailPrefix ?? 'User';
+      }
+
+      final account = SavedAccount(
+        userId: user.id,
+        email: user.email ?? '',
+        displayName: displayName,
+        avatarUrl: user.userMetadata?['avatar_url'] as String?,
+        refreshToken: refreshToken,
+        lastActive: DateTime.now(),
+      );
+
+      await _saveOrUpdateAccount(account);
+    });
   }
 
   /// Removes an account completely from this device.

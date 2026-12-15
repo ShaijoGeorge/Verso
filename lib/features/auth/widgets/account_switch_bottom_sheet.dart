@@ -9,6 +9,7 @@ import 'package:verso/core/design/components/verso_snackbar.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
 import 'package:verso/core/router.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/models/saved_account.dart';
 import 'package:verso/features/auth/services/account_switch_service.dart';
 import 'package:verso/features/auth/services/saved_accounts_service.dart';
@@ -129,12 +130,10 @@ class _AccountSwitchBottomSheetState
                       displayAccounts.any((a) => a.userId == session.user.id);
                   if (!hasCurrent) {
                     final user = session.user;
-                    final fullName =
-                        (user.userMetadata?['full_name'] as String?)?.trim();
-                    final displayName =
-                        (fullName != null && fullName.isNotEmpty)
-                            ? fullName
-                            : (user.email?.split('@').first ?? 'User');
+                    final fullName = AuthRepository.resolveDisplayName(user);
+                    final displayName = fullName.isNotEmpty
+                        ? fullName
+                        : (user.email?.split('@').first ?? 'User');
 
                     final synthesizedAccount = SavedAccount(
                       userId: user.id,

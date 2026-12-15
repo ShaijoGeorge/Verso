@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/features/auth/data/auth_repository.dart';
+import 'package:verso/features/auth/services/saved_accounts_service.dart';
 
 part 'auth_providers.g.dart';
 
@@ -8,7 +9,10 @@ part 'auth_providers.g.dart';
 @riverpod
 AuthRepository authRepository(Ref ref) {
   // Supabase.instance.client is initialized in main.dart
-  return AuthRepository(Supabase.instance.client);
+  return AuthRepository(
+    Supabase.instance.client,
+    savedAccountsService: ref.watch(savedAccountsServiceProvider),
+  );
 }
 
 // Provide the "Current User" Stream
