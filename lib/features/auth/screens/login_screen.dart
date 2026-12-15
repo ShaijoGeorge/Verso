@@ -163,7 +163,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           try {
             final auth = ref.read(authRepositoryProvider);
             final accountSwitch = ref.read(accountSwitchServiceProvider);
-            await auth.signInWithGoogleIdToken(idToken);
+            await auth.signInWithGoogleIdToken(
+              idToken,
+              googleDisplayName: event.user.displayName,
+            );
             await _finishGoogleSignIn(accountSwitch);
           } catch (e) {
             if (mounted &&
