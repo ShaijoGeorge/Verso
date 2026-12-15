@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -70,6 +71,7 @@ StreakCalculationResult calculateStreakWithFreezes(
   List<ReadingProgress> history, {
   required int initialFreezes,
   required Set<String> existingFrozenDates,
+  @visibleForTesting DateTime? nowOverride,
 }) {
   if (history.isEmpty) {
     return StreakCalculationResult(
@@ -80,9 +82,9 @@ StreakCalculationResult calculateStreakWithFreezes(
     );
   }
 
-  final now = DateTime.now();
+  final now = nowOverride ?? DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final yesterday = today.subtract(const Duration(days: 1));
+  final yesterday = DateTime(today.year, today.month, today.day - 1);
 
   final readDatesSet = history
       .where((p) => p.isRead && p.readAt != null)
@@ -128,7 +130,11 @@ StreakCalculationResult calculateStreakWithFreezes(
     if (!readDatesSet.contains(checkCursor) && !frozenDates.contains(key)) {
       unbridgedDays++;
     }
-    checkCursor = checkCursor.subtract(const Duration(days: 1));
+    checkCursor = DateTime(
+      checkCursor.year,
+      checkCursor.month,
+      checkCursor.day - 1,
+    );
   }
 
   if (unbridgedDays > availableFreezes) {
@@ -148,10 +154,10 @@ StreakCalculationResult calculateStreakWithFreezes(
 
     if (readDatesSet.contains(cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     } else if (frozenDates.contains(key)) {
       // Already frozen in the past — bridges the streak (doesn't increment read count, but preserves continuity)
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
     } else if (cursor.isAfter(oldestRead) && availableFreezes > 0) {
       // Count consecutive unread, unfrozen days in this gap going backward.
       // Only consume freezes if we have enough available freezes to bridge the entire gap to an earlier read day.
@@ -163,14 +169,18 @@ StreakCalculationResult calculateStreakWithFreezes(
           break;
         }
         gapDays++;
-        gapCursor = gapCursor.subtract(const Duration(days: 1));
+        gapCursor = DateTime(
+          gapCursor.year,
+          gapCursor.month,
+          gapCursor.day - 1,
+        );
       }
 
       if (gapDays > 0 && gapDays <= availableFreezes) {
         availableFreezes--;
         frozenDates.add(key);
         newlyFrozenDate ??= key;
-        cursor = cursor.subtract(const Duration(days: 1));
+        cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
       } else {
         break;
       }
@@ -232,7 +242,11 @@ Future<UserStats> userStats(Ref ref) async {
   // Filter read history strictly to active canon books and valid chapter bounds
   final activeReadHistory = _filterReadHistoryForCanon(history, activeBooks);
   final totalRead = activeReadHistory.length;
-  final user = Supabase.instance.client.auth.currentUser ?? authUser;
+  User? clientUser;
+  try {
+    clientUser = Supabase.instance.client.auth.currentUser;
+  } catch (_) {}
+  final user = clientUser ?? authUser;
   final uid = user?.id ?? '';
   final initialFreezes =
       uid.isNotEmpty ? await settingsRepo.getStreakFreezesAvailable(uid) : 1;
@@ -245,8 +259,11 @@ Future<UserStats> userStats(Ref ref) async {
     existingFrozenDates: existingFrozenDates,
   );
 
-  // Persist if a freeze was automatically consumed today
-  if (uid.isNotEmpty && streakResult.newlyFrozenDate != null) {
+  // Persist auto-consumed freeze only after this session reconciled with
+  // the server snapshot so stale local cache on another device never burns one.
+  final hasServerSync = uid.isNotEmpty &&
+      ref.read(serverProgressSyncedUsersProvider).contains(uid);
+  if (hasServerSync && streakResult.newlyFrozenDate != null) {
     await settingsRepo.setStreakFreezesAvailable(
       uid,
       streakResult.availableFreezes,
@@ -423,7 +440,7 @@ Future<DetailedStats> detailedStats(Ref ref) async {
   final last7DaysDates = <DateTime>[];
   final last7DaysCounts = <int>[];
   for (var i = 6; i >= 0; i--) {
-    final date = today.subtract(Duration(days: i));
+    final date = DateTime(today.year, today.month, today.day - i);
     last7DaysDates.add(date);
     final count = sanitizedHistory.where((dt) {
       return dt.year == date.year &&
@@ -454,7 +471,11 @@ Future<DetailedStats> detailedStats(Ref ref) async {
   // 4. Average
   final recentTotal = last7DaysCounts.reduce((a, b) => a + b);
   final dailyRate = recentTotal > 0 ? recentTotal / 7.0 : 0.0;
-  final user = Supabase.instance.client.auth.currentUser ?? authUser;
+  User? clientUser;
+  try {
+    clientUser = Supabase.instance.client.auth.currentUser;
+  } catch (_) {}
+  final user = clientUser ?? authUser;
   final uid = user?.id ?? '';
   final initialFreezes =
       uid.isNotEmpty ? await settingsRepo.getStreakFreezesAvailable(uid) : 1;
@@ -467,7 +488,9 @@ Future<DetailedStats> detailedStats(Ref ref) async {
     existingFrozenDates: existingFrozenDates,
   );
 
-  if (uid.isNotEmpty && streakResult.newlyFrozenDate != null) {
+  final hasServerSync = uid.isNotEmpty &&
+      ref.read(serverProgressSyncedUsersProvider).contains(uid);
+  if (hasServerSync && streakResult.newlyFrozenDate != null) {
     await settingsRepo.setStreakFreezesAvailable(
       uid,
       streakResult.availableFreezes,
@@ -533,14 +556,16 @@ Future<WeeklyChartData> weeklyChartStats(Ref ref, int weeksAgo) async {
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
-  final startOfWeek = today.subtract(Duration(days: weeksAgo * 7));
+  final startOfWeek =
+      DateTime(today.year, today.month, today.day - weeksAgo * 7);
 
   final dates = <DateTime>[];
   final counts = <int>[];
   var totalRead = 0;
 
   for (var i = 6; i >= 0; i--) {
-    final date = startOfWeek.subtract(Duration(days: i));
+    final date =
+        DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day - i);
     dates.add(date);
 
     final count = readHistory.where((p) {

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/settings/providers/settings_providers.dart';
 
 /// Birthday Wish Screen inspired by Verso's Onboarding aesthetic.
@@ -99,11 +100,10 @@ class _BirthdayWishScreenState extends ConsumerState<BirthdayWishScreen>
 
   String _resolveUserName() {
     final user = Supabase.instance.client.auth.currentUser;
-    final meta = user?.userMetadata;
-    final rawName = meta?['full_name'] as String? ??
-        meta?['name'] as String? ??
-        user?.email?.split('@').first ??
-        'Friend';
+    final resolved = AuthRepository.resolveDisplayName(user);
+    final rawName = resolved.isNotEmpty
+        ? resolved
+        : (user?.email?.split('@').first ?? 'Friend');
     final trimmed = rawName.trim();
     if (trimmed.isEmpty) return 'Friend';
     final first = trimmed.split(' ').first;

@@ -58,7 +58,23 @@
           <string>verso</string>
         </array>
       </dict>
+      <!-- Google Sign-In reversed client ID URL scheme: uncomment and replace with your iOS REVERSED_CLIENT_ID
+      <dict>
+        <key>CFBundleTypeRole</key>
+        <string>Editor</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>com.googleusercontent.apps.YOUR-IOS-CLIENT-ID</string>
+        </array>
+      </dict>
+      -->
     </array>
+    <!-- Google Sign-In client IDs (or pass GOOGLE_IOS_CLIENT_ID / GOOGLE_WEB_CLIENT_ID via dart-define):
+    <key>GIDClientID</key>
+    <string>YOUR-IOS-CLIENT-ID.apps.googleusercontent.com</string>
+    <key>GIDServerClientID</key>
+    <string>YOUR-WEB-CLIENT-ID.apps.googleusercontent.com</string>
+    -->
     
     <key>NSPhotoLibraryUsageDescription</key>
     <string>Verso needs photo library access to let you attach screenshots when sending feedback or reporting issues.</string>

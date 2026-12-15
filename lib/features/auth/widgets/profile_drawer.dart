@@ -12,6 +12,7 @@ import 'package:verso/core/design/tokens/spacing.dart';
 import 'package:verso/core/providers/package_info_provider.dart';
 import 'package:verso/core/router.dart';
 import 'package:verso/core/widgets/verso_avatar.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/auth/widgets/account_switch_bottom_sheet.dart';
 import 'package:verso/features/home/providers/home_providers.dart';
@@ -31,7 +32,7 @@ class ProfileDrawer extends ConsumerWidget {
     final user = userAsync.value;
 
     // 2. Get user metadata (like the name we saved during sign up)
-    final name = (user?.userMetadata?['full_name'] as String?) ?? 'Reader';
+    final name = AuthRepository.resolveDisplayName(user, fallback: 'Reader');
     final email = user?.email ?? '';
     final gender = (user?.userMetadata?['gender'] as String?) ?? 'male';
 

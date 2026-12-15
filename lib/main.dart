@@ -12,6 +12,7 @@ import 'package:verso/core/providers/package_info_provider.dart';
 import 'package:verso/core/router.dart';
 import 'package:verso/core/utils/firebase_crash_reporter.dart';
 import 'package:verso/core/utils/verso_error_observer.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/auth/services/saved_accounts_service.dart';
 import 'package:verso/features/home/providers/home_providers.dart';
@@ -257,8 +258,8 @@ class _VersoAppState extends ConsumerState<VersoApp>
     final birthday = await settingsRepo.getUserBirthday(user.id);
     if (birthday == null) return;
 
-    final userName = user.userMetadata?['full_name'] as String? ??
-        user.userMetadata?['name'] as String?;
+    final resolvedUserName = AuthRepository.resolveDisplayName(user);
+    final userName = resolvedUserName.isEmpty ? null : resolvedUserName;
 
     // 1. Always keep the annual 8:00 AM birthday notification scheduled
     await NotificationService().scheduleBirthdayNotification(

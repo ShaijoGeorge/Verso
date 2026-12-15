@@ -28,6 +28,7 @@ class ReadingService {
   // Cooldown tracker to prevent rapid redundant sync calls
   DateTime? _lastSyncTime;
   String? _lastSyncUserId;
+  String? _lastCalendarDateKey;
 
   // Debounce timer so rapid taps coalesce into one provider refresh
   Timer? _refreshTimer;
@@ -252,10 +253,20 @@ class ReadingService {
               readAt: opTime,
             );
         }
-        await _cache.removeQueueAction(0);
+        final opId = op['id'] as int?;
+        if (opId != null) {
+          await _cache.removeQueueActionById(opId);
+        } else {
+          await _cache.removeQueueAction(0);
+        }
       } on TypeError catch (_) {
         // Malformed data — drop it so the queue isn't permanently blocked
-        await _cache.removeQueueAction(0);
+        final opId = op['id'] as int?;
+        if (opId != null) {
+          await _cache.removeQueueActionById(opId);
+        } else {
+          await _cache.removeQueueAction(0);
+        }
       } catch (_) {
         // Network error — stop flush; will retry on next connectivity/resume event
         return false;
@@ -287,15 +298,28 @@ class ReadingService {
   /// 6. Invalidates providers so UI updates immediately and stream reconnects.
   Future<void> syncOnResume({bool force = false}) async {
     final userId = _currentUserId;
-    if (!_isOnline || userId.isEmpty) return;
+    if (userId.isEmpty) return;
+
+    final now = DateTime.now();
+    final todayKey = formatDateKey(now);
+    final rolledOverMidnight =
+        _lastCalendarDateKey != null && _lastCalendarDateKey != todayKey;
+    _lastCalendarDateKey = todayKey;
+
+    if (rolledOverMidnight && !_isOnline) {
+      _invalidateProviders();
+      return;
+    }
+    if (!_isOnline) return;
 
     // Cooldown guard: Avoid repeated calls if user rapidly switches apps or toggles notification shade,
-    // unless there are pending writes in the queue waiting to be synced, force is true, or user changed.
-    final now = DateTime.now();
+    // unless there are pending writes in the queue waiting to be synced, force is true,
+    // user changed, or local calendar day rolled over midnight.
     final queue = await _cache.getWriteQueue();
     final isDifferentUser =
         _lastSyncUserId != null && _lastSyncUserId != userId;
     if (!force &&
+        !rolledOverMidnight &&
         !isDifferentUser &&
         queue.isEmpty &&
         _lastSyncTime != null &&
@@ -310,7 +334,14 @@ class ReadingService {
       final flushedSuccessfully = await _flushQueueInternal();
       if (!flushedSuccessfully) return;
 
-      final remoteSnapshot = await _repo.getAllProgressSnapshot();
+      var epochBeforeFetch = _cache.mutationEpoch;
+      var remoteSnapshot = await _repo.getAllProgressSnapshot(userId: userId);
+      if (_cache.mutationEpoch != epochBeforeFetch) {
+        await _flushQueueInternal();
+        epochBeforeFetch = _cache.mutationEpoch;
+        remoteSnapshot = await _repo.getAllProgressSnapshot(userId: userId);
+      }
+
       final remainingQueue = await _cache.getWriteQueue();
       final merged = _cache.mergeWithPendingWrites(
         remoteSnapshot,
@@ -318,10 +349,13 @@ class ReadingService {
         userId,
       );
 
-      await _cache.cacheProgress(merged, userId: userId);
+      if (_cache.mutationEpoch == epochBeforeFetch) {
+        await _cache.cacheProgress(merged, userId: userId);
+      }
       if (remainingQueue.isNotEmpty) {
         await _flushQueueInternal();
       }
+      _ref.read(serverProgressSyncedUsersProvider.notifier).markSynced(userId);
 
       // Refresh user_metadata from Supabase so Streak Freezes & frozen dates
       // stay synchronized across multiple logged-in devices.

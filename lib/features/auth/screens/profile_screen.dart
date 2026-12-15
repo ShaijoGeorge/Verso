@@ -20,6 +20,7 @@ import 'package:verso/core/utils/app_error_handler.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/core/widgets/verso_avatar.dart';
 import 'package:verso/core/widgets/verso_share_sheet.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/auth/services/saved_accounts_service.dart';
 import 'package:verso/features/auth/widgets/account_switch_bottom_sheet.dart';
@@ -52,7 +53,8 @@ class ProfileScreen extends ConsumerWidget {
           return const Scaffold(body: Center(child: Text('Not Logged In')));
         }
 
-        final name = (user.userMetadata?['full_name'] as String?) ?? 'Reader';
+        final name =
+            AuthRepository.resolveDisplayName(user, fallback: 'Reader');
         final email = user.email ?? 'No Email';
         final readingSince = DateFormat('MMM yyyy')
             .format(DateTime.parse(user.createdAt).toLocal());
