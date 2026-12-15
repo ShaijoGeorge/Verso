@@ -6,6 +6,12 @@ class OfflineCacheService {
   OfflineCacheService(this._db);
   final AppDatabase _db;
 
+  int _mutationEpoch = 0;
+
+  /// Monotonically increments on every local write or cache replacement so
+  /// in-flight network fetches can detect concurrent local mutations.
+  int get mutationEpoch => _mutationEpoch;
+
   // --- Read Cache ---
 
   Future<List<ReadingProgress>> getCachedProgress([String? userId]) async {
@@ -31,19 +37,24 @@ class OfflineCacheService {
       } else {
         await _db.delete(_db.cachedProgress).go();
       }
+      const chunkSize = 200;
       await _db.batch((batch) {
-        batch.insertAll(
-          _db.cachedProgress,
-          progress.map(
-            (p) => CachedProgressCompanion.insert(
-              userId: p.userId,
-              bookId: p.bookId,
-              chapterNumber: p.chapterNumber,
-              isRead: Value(p.isRead),
-              readAt: Value(p.readAt),
-            ),
-          ),
-        );
+        for (var i = 0; i < progress.length; i += chunkSize) {
+          final end = (i + chunkSize).clamp(0, progress.length);
+          batch.insertAll(
+            _db.cachedProgress,
+            progress.sublist(i, end).map(
+                  (p) => CachedProgressCompanion.insert(
+                    userId: p.userId,
+                    bookId: p.bookId,
+                    chapterNumber: p.chapterNumber,
+                    isRead: Value(p.isRead),
+                    readAt: Value(p.readAt),
+                  ),
+                ),
+            mode: InsertMode.insertOrReplace,
+          );
+        }
       });
     });
   }
@@ -59,6 +70,7 @@ class OfflineCacheService {
     // so ReadingService and mergeWithPendingWrites keep working.
     return rows.map((row) {
       final map = <String, dynamic>{
+        'id': row.id,
         'type': row.type,
         'book_id': row.bookId,
         'created_at': row.createdAt,
@@ -75,6 +87,7 @@ class OfflineCacheService {
 
   /// Enqueue a write operation, deduplicating toggle actions for the same chapter.
   Future<void> enqueueWrite(Map<String, dynamic> operation) async {
+    _mutationEpoch++;
     final createdAt = (operation['created_at'] as DateTime?) ?? DateTime.now();
     await _db.transaction(() async {
       // Deduplicate: if toggling the same chapter, remove the old entry
@@ -100,6 +113,12 @@ class OfflineCacheService {
             ),
           );
     });
+  }
+
+  /// Remove a processed action by its exact queue row [id].
+  Future<void> removeQueueActionById(int id) async {
+    await (_db.delete(_db.offlineWriteQueue)..where((t) => t.id.equals(id)))
+        .go();
   }
 
   /// Remove the first action from the queue after successful sync.
@@ -130,6 +149,7 @@ class OfflineCacheService {
 
   /// Clear all cached data and queued writes (used on logout).
   Future<void> clearAll() async {
+    _mutationEpoch++;
     await _db.transaction(() async {
       await _db.delete(_db.cachedProgress).go();
       await _db.delete(_db.offlineWriteQueue).go();
@@ -152,6 +172,7 @@ class OfflineCacheService {
     bool isRead, {
     DateTime? readAt,
   }) async {
+    _mutationEpoch++;
     if (isRead) {
       // Upsert: insert or update the chapter as read
       await _db.into(_db.cachedProgress).insertOnConflictUpdate(
@@ -183,6 +204,7 @@ class OfflineCacheService {
     int totalChapters, {
     DateTime? readAt,
   }) async {
+    _mutationEpoch++;
     final now = readAt ?? DateTime.now();
     await _db.batch((batch) {
       for (var i = 1; i <= totalChapters; i++) {
