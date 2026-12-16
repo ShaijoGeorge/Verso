@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:verso/core/design/components/verso_auth_gradient.dart';
 import 'package:verso/core/design/components/verso_gradient_button.dart';
@@ -15,10 +17,12 @@ import 'package:verso/core/design/tokens/radii.dart';
 import 'package:verso/core/design/tokens/shadows.dart';
 import 'package:verso/core/design/tokens/spacing.dart';
 import 'package:verso/core/utils/app_error_handler.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/models/saved_account.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/auth/services/account_switch_service.dart';
 import 'package:verso/features/auth/services/saved_accounts_service.dart';
+import 'package:verso/features/auth/widgets/google_sign_in_button.dart';
 import 'package:verso/features/auth/widgets/saved_account_tile.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -44,10 +48,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   bool _isSignUp = false;
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
+  bool _webGoogleReady = false;
   bool _isPasswordVisible = false;
   bool _showAllAccounts = false;
   // "Remember me" state - true means we save the email for next time
   bool _rememberMe = false;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleAuthSub;
 
   // The SharedPreferences key - a constant so we never mistype it
   static const _rememberedEmailKey = 'remembered_email';
@@ -89,6 +96,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     } else {
       _loadRememberedEmail();
     }
+
+    if (kIsWeb) {
+      unawaited(_initWebGoogleSignIn());
+    }
   }
 
   @override
@@ -119,6 +130,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   void dispose() {
+    unawaited(_googleAuthSub?.cancel());
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
@@ -126,7 +138,63 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
+  Future<void> _initWebGoogleSignIn() async {
+    final ready =
+        await ref.read(authRepositoryProvider).ensureGoogleInitialized();
+    if (!mounted) return;
+    setState(() => _webGoogleReady = ready);
+    if (!ready) return;
+
+    _googleAuthSub = GoogleSignIn.instance.authenticationEvents.listen(
+      (event) async {
+        if (event is GoogleSignInAuthenticationEventSignIn) {
+          final idToken = event.user.authentication.idToken;
+          if (idToken == null || idToken.trim().isEmpty) {
+            if (mounted) {
+              VersoSnackbar.error(
+                context,
+                message: 'Google did not return an ID token.',
+              );
+            }
+            return;
+          }
+          if (!mounted || _isGoogleLoading || _isLoading) return;
+          setState(() => _isGoogleLoading = true);
+          try {
+            final auth = ref.read(authRepositoryProvider);
+            final accountSwitch = ref.read(accountSwitchServiceProvider);
+            await auth.signInWithGoogleIdToken(
+              idToken,
+              googleDisplayName: event.user.displayName,
+            );
+            await _finishGoogleSignIn(accountSwitch);
+          } catch (e) {
+            if (mounted &&
+                !(e is GoogleAuthFlowException && e.isCancellation)) {
+              VersoSnackbar.error(
+                context,
+                message: AppErrorHandler.getMessage(e),
+              );
+            }
+          } finally {
+            if (mounted) setState(() => _isGoogleLoading = false);
+          }
+        }
+      },
+      onError: (Object e) {
+        if (!mounted) return;
+        if (e is GoogleSignInException &&
+            (e.code == GoogleSignInExceptionCode.canceled ||
+                e.code == GoogleSignInExceptionCode.interrupted)) {
+          return;
+        }
+        VersoSnackbar.error(context, message: AppErrorHandler.getMessage(e));
+      },
+    );
+  }
+
   Future<void> _submit() async {
+    if (_isLoading || _isGoogleLoading) return;
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
@@ -182,6 +250,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    if (_isLoading || _isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+
+    try {
+      final auth = ref.read(authRepositoryProvider);
+      final accountSwitch = ref.read(accountSwitchServiceProvider);
+
+      await auth.signInWithGoogle(
+        forceAccountSelection: widget.isAddingAccount,
+      );
+      await _finishGoogleSignIn(accountSwitch);
+    } on GoogleAuthFlowException catch (e) {
+      if (!e.isCancellation && mounted) {
+        VersoSnackbar.error(context, message: e.message);
+      }
+    } catch (e) {
+      if (mounted) {
+        VersoSnackbar.error(context, message: AppErrorHandler.getMessage(e));
+      }
+    } finally {
+      if (mounted) setState(() => _isGoogleLoading = false);
+    }
+  }
+
+  Future<void> _finishGoogleSignIn(AccountSwitchService accountSwitch) async {
+    // Restore canon, invalidate user-scoped providers, sync progress, and
+    // persist the session using the keepAlive AccountSwitchService ref so
+    // unmounting LoginScreen on auth redirect does not fail mid-flight.
+    await accountSwitch.restoreSessionAfterSignIn();
+
+    // The add-account route intentionally permits the previous user to
+    // remain signed in until this credential exchange succeeds. Once it
+    // does, leave that special route for the newly signed-in account.
+    if (widget.isAddingAccount && mounted) {
+      context.go('/home');
+    }
+  }
+
   void _toggleMode() {
     setState(() => _isSignUp = !_isSignUp);
     _animController.reset();
@@ -189,7 +296,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _quickSignIn(SavedAccount account, {bool force = false}) async {
-    if (_isLoading) return;
+    if (_isLoading || _isGoogleLoading) return;
     setState(() => _isLoading = true);
     final SwitchResult result;
     try {
@@ -256,7 +363,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _handleRemoveAccount(SavedAccount account) async {
-    if (_isLoading) return;
+    if (_isLoading || _isGoogleLoading) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -444,7 +551,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                               const EdgeInsets.only(bottom: 8),
                                           child: SavedAccountTile(
                                             account: account,
-                                            isLoading: _isLoading,
+                                            isLoading:
+                                                _isLoading || _isGoogleLoading,
                                             onTap: () => _quickSignIn(account),
                                             onRemove: () =>
                                                 _handleRemoveAccount(account),
@@ -674,6 +782,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                       isLoading: _isLoading,
                                       onPressed: _submit,
                                     ),
+                                    const Gap(Spacing.md),
+
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Divider(
+                                            color: colorScheme.outline
+                                                .withValues(alpha: 0.2),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                          child: Text(
+                                            'or',
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12,
+                                              color: colorScheme
+                                                  .onSurfaceVariant
+                                                  .withValues(alpha: 0.7),
+                                            ),
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Divider(
+                                            color: colorScheme.outline
+                                                .withValues(alpha: 0.2),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const Gap(Spacing.md),
+
+                                    GoogleSignInButton(
+                                      isLoading: _isGoogleLoading,
+                                      enabled: !_isLoading,
+                                      useWebButton: kIsWeb && _webGoogleReady,
+                                      onPressed: _signInWithGoogle,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -682,8 +830,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             const Gap(Spacing.lg),
 
                             // Toggle sign up / sign in
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   _isSignUp

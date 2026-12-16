@@ -28,8 +28,24 @@ class MainWrapper extends ConsumerStatefulWidget {
 }
 
 class _MainWrapperState extends ConsumerState<MainWrapper> {
+  String _lastVisitedDateKey = _currentDateKey();
+
+  static String _currentDateKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
   void _goBranch(int index) {
     // 0 = Bible, 1 = Stats, 2 = Home, 3 = History, 4 = Profile
+    final todayKey = _currentDateKey();
+    final rolledOverMidnight = todayKey != _lastVisitedDateKey;
+    _lastVisitedDateKey = todayKey;
+
+    if (rolledOverMidnight) {
+      ref.invalidate(userStatsProvider);
+      ref.invalidate(detailedStatsProvider);
+      ref.invalidate(activityLogProvider);
+    }
 
     // Bible Pages Animation Trigger
     if (index == 0 && widget.navigationShell.currentIndex != 0) {

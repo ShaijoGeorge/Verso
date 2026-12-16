@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/core/services/offline_cache_service.dart';
@@ -9,6 +10,24 @@ import 'package:verso/features/reading/data/bible_repository.dart';
 import 'package:verso/features/settings/providers/settings_providers.dart';
 
 part 'reading_providers.g.dart';
+
+/// Tracks user IDs whose local progress has been reconciled with a server
+/// snapshot during this session so stale caches never burn Streak Freezes.
+class ServerProgressSyncTracker extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void markSynced(String userId) {
+    if (userId.isNotEmpty && !state.contains(userId)) {
+      state = {...state, userId};
+    }
+  }
+}
+
+final serverProgressSyncedUsersProvider =
+    NotifierProvider<ServerProgressSyncTracker, Set<String>>(
+  ServerProgressSyncTracker.new,
+);
 
 @riverpod
 class BiblePageTrigger extends _$BiblePageTrigger {
@@ -53,10 +72,12 @@ Stream<List<ReadingProgress>> globalProgress(Ref ref) async* {
   final cache = ref.watch(offlineCacheServiceProvider);
 
   // Watch the auth state so this provider rebuilds automatically on login/logout
-  ref.watch(authUserProvider);
-  final userId = Supabase.instance.client.auth.currentUser?.id ??
-      ref.watch(authUserProvider).value?.id ??
-      '';
+  final authUser = ref.watch(authUserProvider).value;
+  User? clientUser;
+  try {
+    clientUser = Supabase.instance.client.auth.currentUser;
+  } catch (_) {}
+  final userId = clientUser?.id ?? authUser?.id ?? '';
 
   if (userId.isEmpty) {
     yield [];
@@ -69,12 +90,22 @@ Stream<List<ReadingProgress>> globalProgress(Ref ref) async* {
     yield cached;
   }
 
-  // 2. Fetch fresh snapshot from server to guarantee latest cross-device data
+  // 2. Fetch fresh paginated snapshot from server to guarantee latest
+  // cross-device data before subscribing to Realtime deltas.
   try {
-    final fresh = await repo.getAllProgressSnapshot();
+    var epochBeforeFetch = cache.mutationEpoch;
+    var fresh = await repo.getAllProgressSnapshot(userId: userId);
+    if (cache.mutationEpoch != epochBeforeFetch) {
+      epochBeforeFetch = cache.mutationEpoch;
+      fresh = await repo.getAllProgressSnapshot(userId: userId);
+    }
+
     final queue = await cache.getWriteQueue();
     final merged = cache.mergeWithPendingWrites(fresh, queue, userId);
-    await cache.cacheProgress(merged, userId: userId);
+    if (cache.mutationEpoch == epochBeforeFetch) {
+      await cache.cacheProgress(merged, userId: userId);
+    }
+    ref.read(serverProgressSyncedUsersProvider.notifier).markSynced(userId);
     cached = merged;
     yield merged;
   } catch (e) {
@@ -86,7 +117,7 @@ Stream<List<ReadingProgress>> globalProgress(Ref ref) async* {
     }
   }
 
-  // 3. Hydrate from the live Supabase stream for real-time changes
+  // 3. Hydrate from the live Supabase stream (paginated seed + user-scoped deltas)
   try {
     await for (final data in repo.getAllProgressStream()) {
       // Avoid transient empty emission glitch if we already have verified cached data
@@ -94,12 +125,20 @@ Stream<List<ReadingProgress>> globalProgress(Ref ref) async* {
         continue;
       }
 
+      final epochBeforeMerge = cache.mutationEpoch;
       final queue = await cache.getWriteQueue();
       final merged = cache.mergeWithPendingWrites(data, queue, userId);
 
-      await cache.cacheProgress(merged, userId: userId);
-      cached = merged;
-      yield merged;
+      if (cache.mutationEpoch == epochBeforeMerge) {
+        await cache.cacheProgress(merged, userId: userId);
+        ref.read(serverProgressSyncedUsersProvider.notifier).markSynced(userId);
+        cached = merged;
+        yield merged;
+      } else {
+        final latestCached = await cache.getCachedProgress(userId);
+        cached = latestCached;
+        yield latestCached;
+      }
     }
   } catch (_) {
     // Connection lost — re-emit cache so derived providers stay alive

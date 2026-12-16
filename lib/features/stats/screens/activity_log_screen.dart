@@ -14,6 +14,7 @@ import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';
 import 'package:verso/data/bible_book_names.dart';
 import 'package:verso/data/bible_data.dart';
+import 'package:verso/features/reading/providers/reading_providers.dart';
 import 'package:verso/features/settings/providers/settings_providers.dart';
 import 'package:verso/features/stats/providers/activity_providers.dart';
 import 'package:verso/features/stats/widgets/shimmer_skeletons.dart';
@@ -28,8 +29,10 @@ class ActivityLogScreen extends ConsumerStatefulWidget {
 class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
   Future<void> _onRefresh() async {
     HapticFeedback.mediumImpact();
+    ref.invalidate(globalProgressProvider);
     ref.invalidate(activityLogProvider);
-    // Wait for the provider to complete its fetch
+    // Wait for the source stream and derived activity log to refresh
+    await ref.read(globalProgressProvider.future);
     await ref.read(activityLogProvider.future);
   }
 

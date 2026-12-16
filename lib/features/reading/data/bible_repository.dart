@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/data/local/entities/reading_progress.dart';
 
@@ -5,39 +7,159 @@ class BibleRepository {
   BibleRepository(this._supabase);
   final SupabaseClient _supabase;
 
+  static const int _pageSize = 1000;
+
   String get _currentUserId => _supabase.auth.currentUser?.id ?? '';
 
-  // Get Realtime Stream for ALL progress (Single Source of Truth)
+  /// Streams ALL read chapters for the active user by seeding from the full
+  /// paginated snapshot (never truncated at PostgREST's 1,000-row limit) and
+  /// applying user-filtered Supabase Realtime updates on top.
   Stream<List<ReadingProgress>> getAllProgressStream() {
     final userId = _currentUserId;
     if (userId.isEmpty) return Stream.value([]);
 
-    return _supabase.from('user_progress').stream(
-      primaryKey: ['user_id', 'book_id', 'chapter_number'],
-    ).map((data) {
-      // Filter for current user only
-      return data
-          .where((row) => row['user_id'] == userId)
-          .map(ReadingProgress.fromJson)
-          .toList();
-    });
+    late final StreamController<List<ReadingProgress>> controller;
+    RealtimeChannel? channel;
+    final progressByChapter = <(int, int), ReadingProgress>{};
+    final pendingPayloads = <PostgresChangePayload>[];
+    var seeded = false;
+    var hasSubscribedOnce = false;
+    var cancelled = false;
+
+    bool applyDelta(PostgresChangePayload payload) {
+      if (payload.eventType == PostgresChangeEvent.delete) {
+        final oldRecord = payload.oldRecord;
+        final oldUserId = oldRecord['user_id'] as String?;
+        if (oldUserId != null && oldUserId != userId) return false;
+        final bookId = (oldRecord['book_id'] as num?)?.toInt();
+        final chapterNumber = (oldRecord['chapter_number'] as num?)?.toInt();
+        if (bookId != null && chapterNumber != null) {
+          return progressByChapter.remove((bookId, chapterNumber)) != null;
+        }
+        return false;
+      }
+
+      final record = payload.newRecord;
+      if (record.isEmpty || record['user_id'] != userId) return false;
+
+      final item = ReadingProgress.fromJson(record);
+      if (item.isRead) {
+        progressByChapter[(item.bookId, item.chapterNumber)] = item;
+        return true;
+      }
+      return progressByChapter.remove((item.bookId, item.chapterNumber)) !=
+          null;
+    }
+
+    Future<void> cleanup() async {
+      cancelled = true;
+      final ch = channel;
+      channel = null;
+      if (ch != null) {
+        try {
+          await _supabase.removeChannel(ch);
+        } catch (_) {}
+      }
+      if (!controller.isClosed) {
+        await controller.close();
+      }
+    }
+
+    Future<void> seedFromServer() async {
+      try {
+        final snapshot = await getAllProgressSnapshot(userId: userId);
+        if (cancelled || controller.isClosed) return;
+
+        progressByChapter.clear();
+        for (final item in snapshot) {
+          if (item.isRead) {
+            progressByChapter[(item.bookId, item.chapterNumber)] = item;
+          }
+        }
+        seeded = true;
+
+        pendingPayloads.forEach(applyDelta);
+        pendingPayloads.clear();
+
+        controller.add(progressByChapter.values.toList());
+      } catch (e, stack) {
+        if (!cancelled && !controller.isClosed) {
+          controller.addError(e, stack);
+        }
+        unawaited(cleanup());
+      }
+    }
+
+    controller = StreamController<List<ReadingProgress>>(
+      onListen: () {
+        channel = _supabase
+            .channel('user_progress_$userId')
+            .onPostgresChanges(
+              event: PostgresChangeEvent.all,
+              schema: 'public',
+              table: 'user_progress',
+              filter: PostgresChangeFilter(
+                type: PostgresChangeFilterType.eq,
+                column: 'user_id',
+                value: userId,
+              ),
+              callback: (payload) {
+                if (cancelled || controller.isClosed) return;
+                if (!seeded) {
+                  pendingPayloads.add(payload);
+                  return;
+                }
+                if (applyDelta(payload)) {
+                  controller.add(progressByChapter.values.toList());
+                }
+              },
+            )
+            .subscribe((status, [error]) {
+          if (cancelled || controller.isClosed) return;
+          switch (status) {
+            case RealtimeSubscribeStatus.subscribed:
+              if (hasSubscribedOnce) {
+                unawaited(seedFromServer());
+              }
+              hasSubscribedOnce = true;
+            case RealtimeSubscribeStatus.closed:
+              unawaited(cleanup());
+            case RealtimeSubscribeStatus.timedOut:
+            case RealtimeSubscribeStatus.channelError:
+              controller.addError(
+                error ?? StateError('Realtime subscription ${status.name}'),
+              );
+              unawaited(cleanup());
+          }
+        });
+
+        unawaited(seedFromServer());
+      },
+      onCancel: cleanup,
+    );
+
+    return controller.stream;
   }
 
-  // Get Realtime Stream for a specific Book
-  // We stream the data and filter it in Dart to ensure compatibility
+  // Get Realtime Stream for a specific Book filtered in Postgres for userId.
   Stream<List<ReadingProgress>> getBookProgressStream(int bookId) {
     final userId = _currentUserId;
     if (userId.isEmpty) return Stream.value([]);
 
-    return _supabase.from('user_progress').stream(
-      primaryKey: ['user_id', 'book_id', 'chapter_number'],
-    ).map((data) {
-      // Filter results locally to match the requested book and user
-      return data
-          .where((row) => row['user_id'] == userId && row['book_id'] == bookId)
-          .map(ReadingProgress.fromJson)
-          .toList();
-    });
+    return _supabase
+        .from('user_progress')
+        .stream(
+          primaryKey: ['user_id', 'book_id', 'chapter_number'],
+        )
+        .eq('user_id', userId)
+        .map((data) {
+          return data
+              .where(
+                (row) => row['user_id'] == userId && row['book_id'] == bookId,
+              )
+              .map(ReadingProgress.fromJson)
+              .toList();
+        });
   }
 
   // 2. Toggle Chapter (Writes directly to Cloud)
@@ -134,35 +256,22 @@ class BibleRepository {
 
   // 4. Calculate Streak
   Future<int> getCurrentStreak() async {
-    final userId = _currentUserId;
-    if (userId.isEmpty) return 0;
+    final snapshot = await getAllProgressSnapshot();
+    if (snapshot.isEmpty) return 0;
 
-    // Fetch only the read dates
-    final data = await _supabase
-        .from('user_progress')
-        .select('read_at')
-        .eq('user_id', userId)
-        .eq('is_read', true)
-        .not('read_at', 'is', null)
-        .order('read_at', ascending: false);
-
-    if (data.isEmpty) return 0;
-
-    final uniqueDays = (data as List)
-        .map(
-          (row) => DateTime.parse(
-            (row as Map<String, dynamic>)['read_at'] as String,
-          ).toLocal(),
-        )
+    final uniqueDays = snapshot
+        .where((p) => p.isRead && p.readAt != null)
+        .map((p) => p.readAt!.toLocal())
         .map((dt) => DateTime(dt.year, dt.month, dt.day))
         .toSet()
-        .toList();
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
 
     if (uniqueDays.isEmpty) return 0;
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
 
     if (uniqueDays.first != today && uniqueDays.first != yesterday) {
       return 0;
@@ -174,7 +283,8 @@ class BibleRepository {
     for (final day in uniqueDays) {
       if (day == targetDate) {
         streak++;
-        targetDate = targetDate.subtract(const Duration(days: 1));
+        targetDate =
+            DateTime(targetDate.year, targetDate.month, targetDate.day - 1);
       } else {
         break;
       }
@@ -182,19 +292,35 @@ class BibleRepository {
     return streak;
   }
 
-  Future<List<ReadingProgress>> getAllProgressSnapshot() async {
-    final userId = _currentUserId;
-    if (userId.isEmpty) return [];
+  /// Fetches all read chapters for [userId] (or current user) across paginated
+  /// ranges so accounts with >1,000 read chapters are never truncated by
+  /// PostgREST's default 1,000-row response limit.
+  Future<List<ReadingProgress>> getAllProgressSnapshot({String? userId}) async {
+    final effectiveUserId = userId ?? _currentUserId;
+    if (effectiveUserId.isEmpty) return [];
 
-    final response = await _supabase
-        .from('user_progress')
-        .select()
-        .eq('user_id', userId)
-        .eq('is_read', true); // Only fetch what is actually read
+    final allRows = <ReadingProgress>[];
+    var offset = 0;
 
-    final data = response as List<dynamic>;
-    return data
-        .map((json) => ReadingProgress.fromJson(json as Map<String, dynamic>))
-        .toList();
+    while (true) {
+      final response = await _supabase
+          .from('user_progress')
+          .select()
+          .eq('user_id', effectiveUserId)
+          .eq('is_read', true)
+          .order('book_id', ascending: true)
+          .order('chapter_number', ascending: true)
+          .range(offset, offset + _pageSize - 1);
+
+      final page = response as List<dynamic>;
+      for (final row in page) {
+        allRows.add(ReadingProgress.fromJson(row as Map<String, dynamic>));
+      }
+
+      if (page.length < _pageSize) break;
+      offset += _pageSize;
+    }
+
+    return allRows;
   }
 }

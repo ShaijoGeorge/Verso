@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:verso/data/bible_data.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 import 'package:verso/features/home/data/daily_verse.dart';
 import 'package:verso/features/home/data/verse_repository.dart';
@@ -98,7 +99,7 @@ String userName(Ref ref) {
   ref.watch(authUserProvider);
   final user = Supabase.instance.client.auth.currentUser ??
       ref.watch(authUserProvider).value;
-  final fullName = user?.userMetadata?['full_name'] as String? ?? '';
+  final fullName = AuthRepository.resolveDisplayName(user);
   if (fullName.isEmpty) return 'Reader';
   // Return first name only
   return fullName.split(' ').first;

@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:verso/core/design/components/verso_snackbar.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/widgets/verso_share_sheet.dart';
+import 'package:verso/features/auth/data/auth_repository.dart';
 import 'package:verso/features/auth/providers/auth_providers.dart';
 
 /// "Our Mission" screen featuring developer story, values, and transparency.
@@ -23,10 +24,9 @@ class OurMissionScreen extends ConsumerWidget {
     final borderColor =
         isDark ? Colors.white.withValues(alpha: 0.08) : palette.border;
 
-    final fullName = userAsync.value?.userMetadata?['full_name'] as String?;
-    final firstName = fullName != null && fullName.trim().isNotEmpty
-        ? fullName.trim().split(' ').first
-        : null;
+    final resolvedName = AuthRepository.resolveDisplayName(userAsync.value);
+    final firstName =
+        resolvedName.isNotEmpty ? resolvedName.split(' ').first : null;
 
     final greeting = firstName != null
         ? 'Hi $firstName, thanks for being a part of Verso!'

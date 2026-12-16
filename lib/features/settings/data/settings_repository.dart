@@ -53,6 +53,14 @@ class SettingsRepository {
   /// e.g. 'theme_mode' + 'abc-123' → 'theme_mode_abc-123'
   String _userKey(String baseKey, String userId) => '${baseKey}_$userId';
 
+  User? get _safeCurrentUser {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Returns the userId to scope settings with.
   /// Priority: explicit userId → current Supabase user → null (global fallback).
   String? _resolveUserId(String? explicitUserId) {
@@ -60,7 +68,7 @@ class SettingsRepository {
       return explicitUserId;
     }
     // Try current session
-    final currentId = Supabase.instance.client.auth.currentUser?.id;
+    final currentId = _safeCurrentUser?.id;
     if (currentId != null && currentId.isNotEmpty) return currentId;
     return null;
   }
@@ -281,9 +289,9 @@ class SettingsRepository {
     String userId,
     Map<String, dynamic> data,
   ) {
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
+    final user = _safeCurrentUser;
     if (user == null || user.id != userId) return;
+    final client = Supabase.instance.client;
 
     unawaited(
       Future(() async {
@@ -350,7 +358,7 @@ class SettingsRepository {
 
     if (!hasAwardedWelcome) {
       // Check Supabase user_metadata first in case local cache was cleared
-      final user = Supabase.instance.client.auth.currentUser;
+      final user = _safeCurrentUser;
       if (user != null && user.id == userId) {
         final meta = user.userMetadata;
         final remoteFreezes =
@@ -402,7 +410,7 @@ class SettingsRepository {
 
     // Merge with Supabase user_metadata if available so cleared local storage
     // or app reinstalls never lose previously frozen dates.
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _safeCurrentUser;
     if (user != null && user.id == userId) {
       final remoteRaw = user.userMetadata?[_kFrozenDatesKey];
       if (remoteRaw is List) {
@@ -432,7 +440,7 @@ class SettingsRepository {
     final local = prefs.getInt(key);
     if (local != null) return local;
 
-    final user = Supabase.instance.client.auth.currentUser;
+    final user = _safeCurrentUser;
     if (user != null && user.id == userId) {
       final remote =
           (user.userMetadata?[_kLastFreezeEarnedStreakKey] as num?)?.toInt();
