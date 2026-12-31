@@ -80,6 +80,9 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -96,8 +99,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Tune Gradle memory for CI
+        run: |
+          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
+          grep '^org\.gradle\.jvmargs=' android/gradle.properties
+
       - name: Build APK
-        run: flutter build apk --debug --dart-define-from-file=.env -v
+        run: flutter build apk --debug --target-platform=android-arm64 --dart-define-from-file=.env
 
   build_ios:
     name: Build iOS App
@@ -124,4 +132,4 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env -v
+        run: flutter build ios --release --no-codesign --dart-define-from-file=.env
