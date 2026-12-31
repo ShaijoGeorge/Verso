@@ -705,7 +705,7 @@ class _ChapterTileState extends State<_ChapterTile>
                     ),
                     const Gap(6),
                     Text(
-                      '${DateFormat('EEEE, MMMM d, yyyy').format(widget.readAt!)} at ${DateFormat('h:mm a').format(widget.readAt!)}',
+                      '${DateFormat('EEEE, MMMM d, yyyy').format(widget.readAt!.toLocal())} at ${DateFormat('h:mm a').format(widget.readAt!.toLocal())}',
                       style: textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
@@ -826,7 +826,7 @@ class _ChapterTileState extends State<_ChapterTile>
     final palette = context.palette;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final isRead = _isRead;
-    final readAt = widget.readAt;
+    final readAt = widget.readAt?.toLocal();
 
     showModalBottomSheet<void>(
       context: context,
