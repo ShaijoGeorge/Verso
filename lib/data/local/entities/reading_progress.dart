@@ -15,7 +15,7 @@ class ReadingProgress {
       chapterNumber: json['chapter_number'] as int,
       isRead: json['is_read'] as bool,
       readAt: json['read_at'] != null
-          ? DateTime.parse(json['read_at'] as String)
+          ? DateTime.parse(json['read_at'] as String).toLocal()
           : null,
     );
   }
