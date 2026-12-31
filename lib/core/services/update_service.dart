@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Holds the result of a GitHub Release update check.
+/// Holds the result of a remote release update check.
 class AppUpdateInfo {
   const AppUpdateInfo({
     required this.currentVersion,
@@ -36,27 +36,25 @@ class UpdateService {
 
   final http.Client _client;
 
-  static const String _owner = 'ShaijoGeorge';
-  static const String _repo = 'Verso';
+  static const String _baseUrl = 'https://versobibletracker.netlify.app';
+  static const String _releasesApiUrl = '$_baseUrl/api/releases';
+  static const String releasesPageUrl = '$_baseUrl/releases';
   static const String _kLastPromptTimeKey = 'verso_update_last_prompt_time';
   static const String _kDismissedVersionKey = 'verso_update_dismissed_version';
-  static const String fallbackDownloadUrl =
-      'https://versobibletracker.netlify.app/#download';
+  static const String fallbackDownloadUrl = '$_baseUrl/#download';
 
-  /// Queries GitHub Releases for the latest version and compares it with the local app version.
+  /// Queries the hosted releases endpoint for the latest version and compares it with the local app version.
   Future<AppUpdateInfo?> checkForUpdate({
     required String currentVersion,
     required String currentBuildNumber,
   }) async {
     try {
-      final uri = Uri.parse(
-        'https://api.github.com/repos/$_owner/$_repo/releases/latest',
-      );
+      final uri = Uri.parse(_releasesApiUrl);
 
       final response = await _client.get(
         uri,
         headers: {
-          'Accept': 'application/vnd.github.v3+json',
+          'Accept': 'application/json',
           'User-Agent': 'Verso-App',
         },
       ).timeout(const Duration(seconds: 8));
@@ -68,37 +66,28 @@ class UpdateService {
         return null;
       }
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      final rawTag = (data['tag_name'] as String?)?.trim() ?? '';
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      final items = payload['items'] as List<dynamic>?;
+      if (items == null || items.isEmpty) return null;
+
+      final latest = items.first as Map<String, dynamic>;
+      final rawTag = (latest['tag'] as String?)?.trim() ?? '';
       if (rawTag.isEmpty) return null;
 
-      final releaseTitle = (data['name'] as String?)?.trim() ?? rawTag;
-      final releaseNotes = (data['body'] as String?)?.trim() ?? '';
-      final htmlUrl = (data['html_url'] as String?) ??
-          'https://github.com/$_owner/$_repo/releases';
+      final rawTitle = (latest['title'] as String?)?.trim() ?? '';
+      final releaseTitle = rawTitle.isNotEmpty ? rawTitle : rawTag;
+      final releaseNotes = (latest['body'] as String?)?.trim() ?? '';
 
-      // Parse published date
       DateTime? publishedAt;
-      final publishedStr = data['published_at'] as String?;
+      final publishedStr = latest['publishedAt'] as String?;
       if (publishedStr != null) {
         publishedAt = DateTime.tryParse(publishedStr);
       }
 
-      // Look for a direct APK asset if available
       var downloadUrl = fallbackDownloadUrl;
-      final assets = data['assets'] as List<dynamic>?;
-      if (assets != null && assets.isNotEmpty) {
-        for (final asset in assets) {
-          final assetMap = asset as Map<String, dynamic>;
-          final name = (assetMap['name'] as String?)?.toLowerCase() ?? '';
-          if (name.endsWith('.apk')) {
-            final browserDownload = assetMap['browser_download_url'] as String?;
-            if (browserDownload != null && browserDownload.isNotEmpty) {
-              downloadUrl = browserDownload;
-              break;
-            }
-          }
-        }
+      final rawApkUrl = (latest['apkUrl'] as String?)?.trim() ?? '';
+      if (rawApkUrl.isNotEmpty) {
+        downloadUrl = Uri.parse(_baseUrl).resolve(rawApkUrl).toString();
       }
 
       // Extract remote semver & build number
@@ -122,7 +111,7 @@ class UpdateService {
         releaseTitle: releaseTitle,
         releaseNotes: releaseNotes,
         downloadUrl: downloadUrl,
-        htmlUrl: htmlUrl,
+        htmlUrl: releasesPageUrl,
         publishedAt: publishedAt,
       );
     } catch (e) {
