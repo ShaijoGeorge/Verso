@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verso - Bible Reading Tracker | Habit &amp; Streak Companion</title>
+  <meta name="description"
+    content="Build a consistent Bible reading habit with Verso. Track chapters across Catholic, Protestant, and Orthodox canons, keep daily streaks, and sync free.">
+  <meta name="keywords"
+    content="verso, verso bible, verso tracker, verso bible tracker, bible reading tracker, bible tracker, catholic bible tracker, protestant bible tracker, orthodox bible tracker, malayalam bible tracker, 73 books bible, bible streak tracker, streak freeze, scripture reading progress, christian habit tracker">
+  <meta name="author" content="Shaijo George">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#1b1830">
+  <link rel="canonical" href="https://versobibletracker.netlify.app/">
+
+  <!-- Google Search Console Verification -->
+  <meta name="google-site-verification" content="puc1Bk40mvki8RiEA9bR20i15DOUQngddPFBT2K4eGU">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Verso Bible Tracker">
+  <meta property="og:title" content="Verso - Bible Reading Tracker">
+  <meta property="og:description"
+    content="A calm companion for your daily Bible reading habit. Track chapters across Catholic, Protestant, and Orthodox canons and watch your progress unfold.">
+  <meta property="og:url" content="https://versobibletracker.netlify.app/">
+  <meta property="og:image" content="https://versobibletracker.netlify.app/assets/images/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Verso Bible Tracker preview banner">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Verso - Bible Reading Tracker">
+  <meta name="twitter:description"
+    content="A calm companion for your daily Bible reading habit. Track chapters across Catholic, Protestant, and Orthodox canons and watch your progress unfold.">
+  <meta name="twitter:image" content="https://versobibletracker.netlify.app/assets/images/og-image.png">
+  <meta name="twitter:image:alt" content="Verso Bible Tracker preview banner">
+
+  <!-- Favicons & App Icons -->
+  <link rel="icon" type="image/png" href="assets/images/favicon.png">
+  <link rel="shortcut icon" type="image/png" href="assets/images/favicon.png">
+  <link rel="apple-touch-icon" href="assets/images/app_icon.png">
+
+  <!-- Structured Data (JSON-LD): WebSite, SoftwareApplication & FAQPage for Rich Search Snippets -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://versobibletracker.netlify.app/#website",
+        "url": "https://versobibletracker.netlify.app/",
+        "name": "Verso Bible Tracker",
+        "alternateName": ["Verso", "Verso Tracker", "Verso Bible", "Bible Reading Tracker"],
+        "description": "Verso is a calm, distraction-free Bible reading tracker supporting Catholic, Protestant, and Orthodox canons in English and Malayalam, with offline tracking, daily streaks, streak freezes, and progress analytics."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://versobibletracker.netlify.app/#app",
+        "name": "Verso - Bible Reading Tracker",
+        "alternateName": ["Verso", "Verso Tracker", "Verso Bible"],
+        "operatingSystem": "Android",
+        "applicationCategory": "LifestyleApplication",
+        "softwareVersion": "2.0.4",
+        "softwareRequirements": "Android 8.0 and newer",
+        "inLanguage": ["en", "ml"],
+        "dateModified": "2026-12-07",
+        "screenshot": "https://versobibletracker.netlify.app/assets/images/og-image.png",
+        "downloadUrl": "https://versobibletracker.netlify.app/api/download",
+        "featureList": [
+          "Catholic (73 books), Protestant (66 books), and Orthodox (77 books) Bible canons",
+          "English and Malayalam book names and Daily Verse",
+          "Offline-first chapter tracking with automatic cloud sync",
+          "Daily reading streaks with streak freeze protection and milestone celebrations",
+          "Weekly, monthly, yearly, and all-time charts plus Testament progress bars and activity log",
+          "One-tap multi-account switching on shared devices",
+          "Shareable Daily Verse and progress cards",
+          "Custom color themes, pure black night mode, day/night scheduling, and text size scaling",
+          "Daily reading reminders and Daily Verse notifications"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "A calm, distraction-free companion to build a lasting Bible reading habit. Mark chapters offline across Catholic, Protestant, and Orthodox canons, protect daily streaks, switch accounts effortlessly, and watch your progress unfold.",
+        "author": {
+          "@type": "Person",
+          "name": "Shaijo George",
+          "url": "https://shaijogeorge.vercel.app/"
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "email": "versoappsupport@gmail.com",
+          "contactType": "Customer Support"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://versobibletracker.netlify.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Verso?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Verso is a simple, dedicated Bible reading companion and habit tracker designed to help you build and maintain a consistent daily reading habit. You mark chapters as you read, keep daily streaks alive, and view your progress with clear visual charts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I read inside Verso or with my own Bible?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You read from your favorite physical Bible, study Bible, or audio app. Verso serves as your dedicated habit tracker - simply check off the chapters as you complete them."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Verso free to use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, Verso is completely free with no subscription fees, no locked features, and zero advertisements."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Bible canons and languages does Verso support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Verso supports three Bible canons: Catholic (73 books), Protestant (66 books), and Orthodox (77 books), and lets you switch anytime without losing your reading history. Book names and daily verses are available in both English and Malayalam."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if I miss a day of reading?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Verso includes built-in streak freezes earned through reading milestones, helping protect your daily streak when life gets unexpectedly busy."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which platforms does Verso support today?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Verso is available today for Android via direct download. Desktop (Windows) and iPhone/iPad (iOS) editions are in active development."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>
+    try {
+      if (localStorage.getItem("verso-theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.content = "#f4f1fa";
+      }
+      var sq = new URLSearchParams(location.search).get("season");
+      if (sq === "christmas" || (sq !== "off" && new Date().getMonth() === 11)) {
+        document.documentElement.dataset.season = "christmas";
+      }
+    } catch (e) { }
+  </script>
+</head>
+
+<body id="top">
+  <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Verso home">
+      <img src="assets/images/favicon.png" alt="Verso Logo" class="brand-icon" width="30" height="30">
+      <span>Verso</span>
+    </a>
+    <nav aria-label="Primary">
+      <a href="#journey">Explore</a>
+      <a href="#features">Features</a>
+      <a href="#about">About</a>
+      <a href="#faq">FAQ</a>
+      <a href="#download">Download</a>
+    </nav>
+    <div class="xmas-garland" aria-hidden="true">
+      <svg class="xmas-garland-wire" viewBox="0 0 1200 24" preserveAspectRatio="none">
+        <path d="M0,2 Q60,18 120,2 T240,2 T360,2 T480,2 T600,2 T720,2 T840,2 T960,2 T1080,2 T1200,2" fill="none" stroke="currentColor" stroke-width="1.2" />
+      </svg>
+      <div class="xmas-bulbs">
+        <span class="xmas-bulb is-gold"></span>
+        <span class="xmas-bulb is-frost"></span>
+        <span class="xmas-bulb is-crimson"></span>
+        <span class="xmas-bulb is-warm"></span>
+        <span class="xmas-bulb is-gold"></span>
+        <span class="xmas-bulb is-frost"></span>
+        <span class="xmas-bulb is-crimson"></span>
+        <span class="xmas-bulb is-warm"></span>
+        <span class="xmas-bulb is-gold"></span>
+        <span class="xmas-bulb is-frost"></span>
+        <span class="xmas-bulb is-crimson"></span>
+      </div>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main id="main-content">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="field" id="field" aria-hidden="true"></div>
+      <div class="hero-glow" id="heroGlow" aria-hidden="true"></div>
+      <div class="xmas-bethlehem" aria-hidden="true">
+        <svg class="xmas-bethlehem-svg" viewBox="0 0 240 240" fill="none">
+          <defs>
+            <radialGradient id="xmasHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="currentColor" stop-opacity="0.32" />
+              <stop offset="45%" stop-color="currentColor" stop-opacity="0.09" />
+              <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="120" cy="120" r="112" fill="url(#xmasHalo)" />
+          <g class="xmas-rays-major" stroke="currentColor" stroke-linecap="round">
+            <line x1="120" y1="18" x2="120" y2="222" stroke-width="1.4" opacity="0.55" />
+            <line x1="18" y1="120" x2="222" y2="120" stroke-width="1.4" opacity="0.55" />
+            <line x1="54" y1="54" x2="186" y2="186" stroke-width="1" opacity="0.32" />
+            <line x1="186" y1="54" x2="54" y2="186" stroke-width="1" opacity="0.32" />
+          </g>
+          <path class="xmas-star-core" d="M120 48 L131 109 L192 120 L131 131 L120 192 L109 131 L48 120 L109 109 Z" fill="currentColor" opacity="0.72" />
+          <circle cx="48" cy="52" r="2.2" fill="currentColor" opacity="0.5" />
+          <circle cx="198" cy="68" r="1.8" fill="currentColor" opacity="0.45" />
+          <circle cx="182" cy="192" r="2" fill="currentColor" opacity="0.42" />
+          <circle cx="62" cy="176" r="1.6" fill="currentColor" opacity="0.38" />
+        </svg>
+      </div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-badge"><span class="badge-dot"></span><svg class="xmas-star" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z"/></svg> Verso &bull; Bible Reading Tracker</div>
+          <h1>Every chapter,<br>counted.</h1>
+          <p class="lede">A calm companion for your daily Bible reading habit. Track chapters and watch your progress unfold.</p>
+          <div class="cta-row">
+            <a class="btn primary" href="#download">Download Verso</a>
+            <a class="btn ghost" href="#journey">See How It Works</a>
+          </div>
+          <p class="fine">Early Direct Release &bull; 100% Free &amp; Ad-Free</p>
+        </div>
+
+        <div class="phone" aria-hidden="true">
+          <div class="phone-screen">
+            <div class="ph-top">
+              <div class="ph-user">
+                <img src="assets/images/verso1.png" alt="" class="ph-icon" width="18" height="18">
+                <span class="ph-hello">Good evening</span>
+              </div>
+              <span class="ph-streak">&#128293; <b data-count="21">0</b> days</span>
+            </div>
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120" class="ring">
+                <circle cx="60" cy="60" r="50" class="ring-bg" />
+                <circle cx="60" cy="60" r="50" class="ring-fg" id="ring" pathLength="100" />
+              </svg>
+              <div class="ring-text"><b data-count="34" data-suffix="%">0%</b><span>of the Bible read</span></div>
+            </div>
+            <div class="ph-bars">
+              <div><span>Old Testament</span><i><u style="--w:28%"></u></i></div>
+              <div><span>New Testament</span><i><u style="--w:51%"></u></i></div>
+            </div>
+            <div class="ph-grid" id="phGrid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEASONAL CHRISTMAS GREETING -->
+    <section class="xmas-banner" aria-label="Christmas greeting">
+      <div class="wrap">
+        <div class="xmas-banner-card">
+          <div class="xmas-wreath" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+              <circle cx="32" cy="34" r="20" stroke="#f2c46d" stroke-width="2.4" stroke-dasharray="5 4" opacity="0.72" />
+              <circle cx="32" cy="34" r="14.5" stroke="#d99a3a" stroke-width="1.8" opacity="0.75" />
+              <circle cx="17" cy="25" r="2.2" fill="#e06d6d" />
+              <circle cx="47" cy="25" r="2.2" fill="#e06d6d" />
+              <circle cx="20" cy="46" r="2" fill="#f2c46d" />
+              <circle cx="44" cy="46" r="2" fill="#f2c46d" />
+              <path d="M32 6 L34.6 15.4 L44 18 L34.6 20.6 L32 30 L29.4 20.6 L20 18 L29.4 15.4 Z" fill="#f2c46d" />
+            </svg>
+          </div>
+          <div class="xmas-banner-copy">
+            <span class="xmas-banner-eyebrow">Merry Christmas</span>
+            <h2>Unto us a Light is born.</h2>
+            <blockquote class="xmas-verse">
+              <p>&ldquo;Glory to God in the highest, and on earth peace, good will toward men.&rdquo;</p>
+              <cite>- Luke 2:14</cite>
+            </blockquote>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PINNED INTERACTIVE WALKTHROUGH -->
+    <section class="journey" id="journey" aria-labelledby="journeyHeading">
+      <div class="wrap journey-grid">
+        <div class="journey-steps">
+          <div class="journey-intro">
+            <h2 id="journeyHeading">Made for quiet,<br>daily momentum.</h2>
+            <p>Explore how Verso turns daily Scripture reading into a calm, lasting rhythm.</p>
+          </div>
+
+          <div class="journey-list" role="tablist" aria-label="Verso walkthrough steps">
+            <button class="j-step is-active" type="button" data-step="0" role="tab" aria-selected="true">
+              <span class="j-num">01</span>
+              <span class="j-short" aria-hidden="true">Canons</span>
+              <div class="j-copy">
+                <h3>Choose your canon &amp; language</h3>
+                <p>Switch between Catholic, Protestant, and Orthodox canons without losing your reading progress.</p>
+              </div>
+            </button>
+
+            <button class="j-step" type="button" data-step="1" role="tab" aria-selected="false">
+              <span class="j-num">02</span>
+              <span class="j-short" aria-hidden="true">Offline</span>
+              <div class="j-copy">
+                <h3>Check off chapters offline</h3>
+                <p>Mark chapters instantly with zero internet delay, and watch your Testament progress update automatically.</p>
+              </div>
+            </button>
+
+            <button class="j-step" type="button" data-step="2" role="tab" aria-selected="false">
+              <span class="j-num">03</span>
+              <span class="j-short" aria-hidden="true">Streak</span>
+              <div class="j-copy">
+                <h3>Protect your streak on busy days</h3>
+                <p>Milestone streak freezes step in when life gets hectic, so one missed day never erases your momentum.</p>
+              </div>
+            </button>
+
+            <button class="j-step" type="button" data-step="3" role="tab" aria-selected="false">
+              <span class="j-num">04</span>
+              <span class="j-short" aria-hidden="true">Themes</span>
+              <div class="j-copy">
+                <h3>Track comfortably day or night</h3>
+                <p>Personalize your tracker with calm color themes, a pure black night mode, and shareable Daily Verse cards.</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="journey-mobile-detail" id="journeyMobileDetail" aria-live="polite">
+            <h3 id="jMobileTitle">Choose your canon &amp; language</h3>
+            <p id="jMobileDesc">Switch between Catholic, Protestant, and Orthodox canons in English or Malayalam without losing progress.</p>
+          </div>
+        </div>
+
+        <div class="journey-stage">
+          <div class="stage-phone" id="stagePhone" data-preview-theme="dark">
+            <div class="stage-screen">
+              <div class="st-top">
+                <span class="st-brand">Verso</span>
+                <span class="st-pill" id="stStreakPill">21-day streak</span>
+              </div>
+
+              <div class="st-panels">
+                <div class="st-panel is-active" data-panel="0">
+                  <p class="st-label">Bible Canon &amp; Language</p>
+                  <h4 class="st-title" id="stCanonTitle">Catholic Canon &bull; 73 Books</h4>
+                  <div class="st-seg" role="group" aria-label="Preview Bible canon">
+                    <button type="button" class="is-on" data-canon="catholic">Catholic</button>
+                    <button type="button" data-canon="protestant">Protestant</button>
+                    <button type="button" data-canon="orthodox">Orthodox</button>
+                  </div>
+                  <div class="st-seg st-seg-lang" role="group" aria-label="Preview language">
+                    <button type="button" class="is-on" data-lang="en">English</button>
+                    <button type="button" data-lang="ml" lang="ml">&#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</button>
+                  </div>
+                  <div class="st-book-card">
+                    <strong id="stBookName">Psalms &bull; 150 chapters</strong>
+                    <span id="stBookSub">Old Testament &bull; Progress kept across canons</span>
+                  </div>
+                </div>
+
+                <div class="st-panel" data-panel="1">
+                  <div class="st-offline-bar"><span class="st-dot" aria-hidden="true"></span> Offline ready &bull; Syncs automatically</div>
+                  <h4 class="st-title" id="stChapterHeading">John &bull; 5 of 8 read</h4>
+                  <div class="st-ch-grid" id="stChGrid" role="group" aria-label="Sample chapters in John"></div>
+                  <div class="st-mini-progress">
+                    <div class="st-mini-labels"><span>New Testament</span><b id="stNtPct">54%</b></div>
+                    <div class="st-mini-track"><i id="stNtBar" style="width: 54%"></i></div>
+                  </div>
+                </div>
+
+                <div class="st-panel" data-panel="2">
+                  <p class="st-label">Streak Protection</p>
+                  <div class="st-freeze-hero" id="stFreezeCard">
+                    <div class="st-freeze-num" id="stFreezeDays">21</div>
+                    <div class="st-freeze-label" id="stFreezeStatus">Active daily streak</div>
+                  </div>
+                  <button type="button" class="st-action-btn" id="stFreezeToggle">Preview Streak Freeze</button>
+                  <p class="st-caption" id="stFreezeNote">Tap to see how a streak freeze protects your progress on a busy day.</p>
+                </div>
+
+                <div class="st-panel" data-panel="3">
+                  <p class="st-label">Daily Verse &amp; Appearance</p>
+                  <div class="st-seg" role="group" aria-label="Preview app theme">
+                    <button type="button" class="is-on" data-ptheme="dark">Dark</button>
+                    <button type="button" data-ptheme="amoled">Pure Black</button>
+                    <button type="button" data-ptheme="light">Light</button>
+                  </div>
+                  <blockquote class="st-verse-card">
+                    <p>&ldquo;Your word is a lamp to my feet and a light to my path.&rdquo;</p>
+                    <cite>Psalm 119:105</cite>
+                  </blockquote>
+                  <div class="st-theme-meta">Pure black night mode &bull; Adjustable text size</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="journey-mobile-nav" aria-label="Step navigation">
+            <button class="j-nav-btn" id="jPrev" type="button" aria-label="Previous feature">&larr; Prev</button>
+            <div class="j-dots" id="jDots" aria-hidden="true">
+              <span class="is-on"></span><span></span><span></span><span></span>
+            </div>
+            <button class="j-nav-btn" id="jNext" type="button" aria-label="Next feature">Next &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features" id="features">
+      <div class="wrap">
+        <h2>Built for your habit,<br>not a chore.</h2>
+
+        <div class="bento">
+          <article class="tile t-track">
+            <h3>Tick off chapters at your own pace</h3>
+            <p>Choose your canon and switch anytime without losing your progress. Try it below with Genesis:</p>
+            <div class="canon-pills" aria-label="Supported Bible canons">
+              <span class="canon-pill">Catholic &bull; 73</span>
+              <span class="canon-pill">Protestant &bull; 66</span>
+              <span class="canon-pill">Orthodox &bull; 77</span>
+            </div>
+            <div class="try">
+              <div class="chapters" id="chapters" role="group" aria-label="Genesis chapters"></div>
+              <div class="try-meta"><span><b id="readCount">0</b> of 50 chapters read</span><button class="link"
+                  id="resetChapters" type="button">Reset</button></div>
+            </div>
+          </article>
+
+          <article class="tile t-streak">
+            <div class="big"><span data-count="21">0</span></div>
+            <h3>Day streak</h3>
+            <p>Read a little every day, celebrate milestones, and protect your streak on busy days with built-in streak
+              freezes.</p>
+          </article>
+
+          <article class="tile t-charts">
+            <h3>See your habit take shape</h3>
+            <p>Weekly, monthly, yearly, and all-time charts, Old &amp; New Testament progress bars, and a full reading
+              activity log.</p>
+            <div class="bars" aria-hidden="true">
+              <i style="--h:35%"></i><i style="--h:60%"></i><i style="--h:45%"></i><i style="--h:80%"></i><i
+                style="--h:55%"></i><i style="--h:95%"></i><i style="--h:70%"></i>
+            </div>
+          </article>
+
+          <article class="tile t-sync">
+            <h3>Works offline, syncs everywhere</h3>
+            <p>Mark chapters instantly without internet. Your progress saves on your device and updates automatically
+              when you reconnect.</p>
+            <div class="devices" aria-hidden="true"><span></span><em></em><span class="lg"></span></div>
+          </article>
+
+          <article class="tile t-remind">
+            <h3>Daily verse &amp; gentle reminders</h3>
+            <p>Start with an inspiring Daily Verse and pick a quiet reading time so Verso sends a friendly nudge when it
+              matters.</p>
+            <div class="notif" aria-hidden="true"><b>Verso</b><span>Time for today's reading.</span></div>
+          </article>
+
+          <article class="tile t-lang">
+            <h3>English &amp; Malayalam</h3>
+            <p>Browse book names and daily verses in English or Malayalam, following Catholic (POC), Protestant (BSI),
+              and Orthodox traditions.</p>
+            <div class="lang-preview" aria-hidden="true">
+              <span>English</span><span lang="ml">&#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</span></div>
+          </article>
+
+          <article class="tile t-accounts">
+            <h3>One-tap account switching</h3>
+            <p>Sharing a phone or tablet with family? Switch between saved accounts in one tap while keeping every
+              reading log separate.</p>
+            <div class="acct-pills" aria-hidden="true">
+              <span class="acct-pill is-on"><i>S</i> Sarah</span>
+              <span class="acct-pill"><i>D</i> Daniel</span>
+            </div>
+          </article>
+
+          <article class="tile t-share">
+            <h3>Share verses &amp; milestones</h3>
+            <p>Create clean, themed cards for your Daily Verse, finished books, or reading progress to encourage friends
+              and family.</p>
+            <div class="mini-verse" aria-hidden="true">
+              <span>&ldquo;Thy word is a lamp unto my feet&rdquo;</span>
+              <b>Psalm 119:105</b>
+            </div>
+          </article>
+
+          <article class="tile t-theme">
+            <h3>Themes, Pure Black &amp; custom text size</h3>
+            <p>Pick from calm color themes, a pure black night mode, automatic day/night switching, and
+              adjustable text sizes.</p>
+            <button class="switch" id="themeSwitch" type="button" role="switch" aria-checked="false"
+              aria-label="Toggle theme"><span></span></button>
+          </article>
+
+          <article class="tile t-auth">
+            <h3>Private &amp; secure</h3>
+            <p>Your spiritual journey is personal. Your account keeps your progress safe, private, and completely
+              ad-free.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT SECTION -->
+    <section class="about" id="about">
+      <div class="wrap">
+        <div class="about-header">
+          <span class="section-tag">Our Mission</span>
+          <h2>Built for the habit of reading Scripture</h2>
+          <p class="about-intro">&ldquo;Help people build a consistent Bible reading habit and track their
+            progress.&rdquo;</p>
+        </div>
+
+        <div class="about-story">
+          <div class="story-card">
+            <p class="story-quote">&ldquo;We all know how challenging it can be to stick to a consistent Bible reading
+              plan. It’s easy to lose your place or forget to read on a busy day. I personally struggled with
+              maintaining a daily reading habit and wanted a clean, dedicated tool just to track my progress. That’s why
+              I built Verso: to provide a simple, focused way to log your reading, hold yourself accountable, and build
+              a lasting habit.&rdquo;</p>
+            <div class="story-author">
+              <span class="author-name">Shaijo George</span>
+              <span class="author-role">Creator of Verso</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-card">
+            <div class="about-icon">
+              <img src="assets/images/verso1.png" alt="" width="26" height="26" loading="lazy" decoding="async">
+            </div>
+            <h3>Catholic, Protestant &amp; Orthodox Canons</h3>
+            <p>Choose the Catholic, Protestant, or Orthodox canon, and switch anytime without losing progress.</p>
+          </div>
+
+          <div class="about-card">
+            <div class="about-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            </div>
+            <h3>Strictly Private, Always Yours</h3>
+            <p>Your reading progress, habits, and spiritual journey are strictly private. Encrypted cloud storage
+              ensures your data belongs only to you.</p>
+          </div>
+
+          <div class="about-card">
+            <div class="about-icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </div>
+            <h3>100% Free &amp; Ad-Free</h3>
+            <p>Created with dedication and offered freely to encourage believers around the world to read God's word
+              daily.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+      <div class="wrap narrow">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>What is Verso?</summary>
+            <div class="ans">
+              <p>Verso is a simple, dedicated Bible reading companion designed to help you build and maintain a
+                consistent daily reading habit. You mark chapters as you read, keep daily streaks alive, and view your
+                progress with clear, visual charts.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Do I read inside Verso or with my own Bible?</summary>
+            <div class="ans">
+              <p>You read from your favorite physical Bible, study Bible, or audio app. Verso serves as your dedicated
+                habit tracker - simply check off the chapters as you complete them.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Is Verso free to use?</summary>
+            <div class="ans">
+              <p>Yes, Verso is completely free with no subscription fees, no locked features, and no ads. It was created
+                as a personal passion project to encourage regular Bible reading.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Does Verso work offline?</summary>
+            <div class="ans">
+              <p>Yes! You can track your reading offline without an internet connection. Whenever you go back online,
+                your latest progress syncs automatically.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Which Bible canons and languages does Verso support?</summary>
+            <div class="ans">
+              <p>Verso supports three Bible canons: <strong>Catholic (73 books)</strong>, <strong>Protestant (66
+                  books)</strong>, and <strong>Orthodox (77 books)</strong>, and lets you switch anytime without
+                losing your reading history. Book names and daily verses are available in both <strong>English</strong>
+                and <strong>Malayalam</strong> (following POC, BSI, and Orthodox traditions).</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>What happens if I miss a day of reading?</summary>
+            <div class="ans">
+              <p>Verso includes built-in <strong>streak freezes</strong> earned through reading milestones, helping
+                protect your daily streak when life gets unexpectedly busy.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Do I need an account?</summary>
+            <div class="ans">
+              <p>Yes. An account keeps your chapters, streaks, and settings backed up and synced across devices. If you
+                share a device with family, you can save multiple accounts and switch between them in one tap, or
+                delete your account anytime from Settings.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Is my reading data private?</summary>
+            <div class="ans">
+              <p>Yes, 100%. Your reading progress belongs only to you. Verso does not collect personal data to sell,
+                display advertisements, or track you across the web.</p>
+            </div>
+          </details>
+
+          <details id="faq-platforms">
+            <summary>Which platforms does Verso support today?</summary>
+            <div class="ans">
+              <p>Verso is available today for <strong>Android</strong> via direct download. Windows and iPhone/iPad
+                (iOS) editions are in active development.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>Is Verso available on Google Play or the Apple App Store?</summary>
+            <div class="ans">
+              <p>Not yet! We are currently offering Verso directly through our website so you can get started right away
+                on Android. Official releases on the Google Play Store and Apple App Store are planned for the future.
+              </p>
+            </div>
+          </details>
+
+          <details>
+            <summary>How do I install Verso directly on Android?</summary>
+            <div class="ans">
+              <div class="ans-inner">
+                <p>Installing takes under 30 seconds:</p>
+                <ol class="faq-steps">
+                  <li>Tap <strong>Download for Android</strong> in the download section.</li>
+                  <li>When your browser prompts <em>&ldquo;File might be harmful&rdquo;</em>, tap <strong>Download
+                      anyway</strong> (this standard Android notice appears for any app downloaded directly from a
+                    website instead of Google Play).</li>
+                  <li>Open the downloaded file and tap <strong>Install</strong>. If prompted, turn on &ldquo;Allow from
+                    this source&rdquo;.</li>
+                </ol>
+                <p class="faq-note">Verso is verified, lightweight, and safe.</p>
+              </div>
+            </div>
+          </details>
+
+          <details id="faq-ios">
+            <summary>Can I install Verso on iOS (iPhone or iPad)?</summary>
+            <div class="ans">
+              <p>An official iOS version is planned for the Apple App Store in an upcoming release! Because iOS does not
+                support direct website downloads for the general public, iPhone and iPad users will be able to download
+                Verso directly from the App Store once launched.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="download" id="download">
+      <div class="wrap narrow">
+        <div class="dl-header">
+          <span class="section-tag">Direct Downloads</span>
+          <h2>Get Verso Today</h2>
+          <p class="dl-lede">We are currently releasing Verso directly through our website. Official releases on the
+            Google Play Store and Apple App Store are coming in the future.</p>
+        </div>
+
+        <div class="dl-banner">
+          <div class="dl-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </div>
+          <div class="dl-banner-body">
+            <strong>Direct Early Access</strong>
+            <p>You don't have to wait for app store approvals - download Verso for Android directly below. Google
+              Play, App Store, and Windows editions are on the way!</p>
+          </div>
+        </div>
+
+        <div class="dl-cards">
+          <!-- Android Card -->
+          <div class="dl-card">
+            <div class="dl-card-main">
+              <div class="dl-card-meta">
+                <div class="dl-platform-head">
+                  <span class="dl-platform-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="2" width="14" height="20" rx="3" ry="3" />
+                      <line x1="12" y1="18" x2="12.01" y2="18" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="dl-title-row">
+                      <h3>Android</h3>
+                      <span class="dl-pill dl-pill-direct">Direct Download</span>
+                    </div>
+                    <p class="dl-platform-sub">Android 8.0 and newer &bull; Play Store coming soon</p>
+                  </div>
+                </div>
+                <p class="dl-card-desc">Download and install Verso directly on your phone or tablet today. Google Play
+                  Store release will follow in an upcoming update.</p>
+              </div>
+              <div class="dl-card-action">
+                <a class="btn primary" data-dl="android"
+                  href="/api/download">Download for
+                  Android</a>
+              </div>
+            </div>
+
+            <details class="dl-help">
+              <summary>
+                <span>How to install on Android (3 simple steps)</span>
+                <span class="dl-help-arrow" aria-hidden="true">&darr;</span>
+              </summary>
+              <div class="dl-help-content">
+                <ol class="dl-steps-list">
+                  <li>
+                    <span class="step-num">1</span>
+                    <div>
+                      <strong class="dl-step-title">Tap &ldquo;Download for Android&rdquo; above</strong>
+                      <p>Your browser downloads the official Verso installer file.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">2</span>
+                    <div>
+                      <strong class="dl-step-title">Confirm the prompt</strong>
+                      <p>If your device asks <em>&ldquo;File might be harmful&rdquo;</em>, tap <strong>Download
+                          anyway</strong> (a standard Android notice for apps downloaded outside the Play Store).</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="step-num">3</span>
+                    <div>
+                      <strong class="dl-step-title">Open and Install</strong>
+                      <p>Tap the notification or open your Downloads folder, tap the file, and tap
+                        <strong>Install</strong>. If prompted, turn on &ldquo;Allow from this source&rdquo;.</p>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </details>
+          </div>
+
+          <!-- Windows Card -->
+          <div class="dl-card dl-card-subtle">
+            <div class="dl-card-main">
+              <div class="dl-card-meta">
+                <div class="dl-platform-head">
+                  <span class="dl-platform-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                      <line x1="8" y1="21" x2="16" y2="21" />
+                      <line x1="12" y1="17" x2="12" y2="21" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="dl-title-row">
+                      <h3>Windows</h3>
+                    </div>
+                    <p class="dl-platform-sub">In active development for Windows 10 &amp; 11</p>
+                  </div>
+                </div>
+                <p class="dl-card-desc">Full desktop experience designed for focused Bible reading, keyboard navigation,
+                  and automatic cloud sync with your phone.</p>
+              </div>
+              <div class="dl-card-action">
+                <span class="dl-pill dl-pill-notice dl-pill-status">Coming Soon</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- iOS Card -->
+          <div class="dl-card dl-card-subtle">
+            <div class="dl-card-main">
+              <div class="dl-card-meta">
+                <div class="dl-platform-head">
+                  <span class="dl-platform-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="2" width="14" height="20" rx="3" ry="3" />
+                      <line x1="12" y1="18" x2="12.01" y2="18" />
+                    </svg>
+                  </span>
+                  <div>
+                    <div class="dl-title-row">
+                      <h3>iOS (iPhone &amp; iPad)</h3>
+                    </div>
+                    <p class="dl-platform-sub">In development for Apple App Store</p>
+                  </div>
+                </div>
+                <p class="dl-card-desc">We are preparing Verso for the Apple App Store. The iOS release will be
+                  available for iPhone and iPad once store submission is complete.</p>
+              </div>
+              <div class="dl-card-action">
+                <span class="dl-pill dl-pill-notice dl-pill-status">Coming Soon</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-content">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Verso home">
+          <img src="assets/images/favicon.png" alt="Verso Logo" class="brand-icon" width="28" height="28" loading="lazy"
+            decoding="async">
+          <span>Verso</span>
+        </a>
+        <p class="footer-tagline">A calm, distraction-free companion to build a lasting Bible reading habit.</p>
+      </div>
+
+      <div class="footer-links-group">
+        <div class="footer-col">
+          <h4>Navigation</h4>
+          <a href="#features">Features</a>
+          <a href="#about">About</a>
+          <a href="#faq">FAQ</a>
+          <a href="#download">Download</a>
+          <a href="releases.html">What's New</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Use</a>
+        </div>
+
+        <div class="footer-col">
+          <h4>Connect</h4>
+          <a href="mailto:versoappsupport@gmail.com">Contact</a>
+          <a href="https://shaijogeorge.vercel.app/" target="_blank" rel="noopener">Developer</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap foot-bottom">
+      <span>Verso &bull; Designed and built with care by <a href="https://shaijogeorge.vercel.app/" target="_blank"
+          rel="noopener">Shaijo George</a></span>
+      <span class="xmas-foot-note">Wishing you a peaceful and blessed Christmas.</span>
+      <span>&copy; <span id="year"></span> Verso. All rights reserved.</span>
+    </div>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+  <script defer src="assets/js/script.js"></script>
+</body>
+
+</html>

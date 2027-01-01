@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://versobibletracker.netlify.app/sitemap.xml

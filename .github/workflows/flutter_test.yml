@@ -6,6 +6,7 @@ on:
       - test
     paths-ignore:
       - 'supabase/**'
+      - 'website/**'
       - 'docs/**'
       - '*.md'
       - 'LICENSE'
@@ -14,6 +15,7 @@ on:
       - test
     paths-ignore:
       - 'supabase/**'
+      - 'website/**'
       - 'docs/**'
       - '*.md'
       - 'LICENSE'
