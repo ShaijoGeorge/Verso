@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:verso/core/design/profiles/theme_profile.dart';
 import 'package:verso/core/design/profiles/verso_palette.dart';
 import 'package:verso/data/local/entities/user_settings.dart';

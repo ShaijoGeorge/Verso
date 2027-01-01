@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:verso/core/design/tokens/radii.dart';
 
 /// Section title with optional "See All" action.

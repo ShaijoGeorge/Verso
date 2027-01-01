@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Stacks every `StatefulShellRoute` branch navigator and cross-fades between
 /// them on tab change.
