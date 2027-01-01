@@ -54,3 +54,7 @@ key.properties
 
 # Local developer notes
 /DEV_NOTES.md
+
+# Website build outputs
+website/dist/
+website/.netlify/
