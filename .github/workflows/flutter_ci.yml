@@ -66,7 +66,14 @@ jobs:
   build_android:
     name: Build Android APK
     timeout-minutes: 30
-    needs: analyze_and_test
+    # No wait for tests: code has already passed them on the test branch
+    if: >-
+      !(github.event_name == 'pull_request' &&
+        github.base_ref == 'dev' &&
+        github.head_ref == 'master') &&
+      !(github.event_name == 'push' &&
+        github.ref == 'refs/heads/dev' &&
+        contains(github.event.head_commit.message, 'from ShaijoGeorge/master'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -121,7 +128,6 @@ jobs:
   build_ios:
     name: Build iOS App
     timeout-minutes: 30
-    needs: analyze_and_test
     # macOS is the costly runner: build only for PRs and pushes targeting master
     if: (github.base_ref || github.ref_name) == 'master'
     runs-on: macos-latest
