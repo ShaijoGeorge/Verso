@@ -56,11 +56,12 @@ bool _isNight(
 
 AppearanceStyle _resolveStyle(
   UserSettings settings,
-  Brightness systemBrightness,
-) {
+  Brightness systemBrightness, {
+  DateTime? now,
+}) {
   if (settings.scheduleEnabled) {
     final night = _isNight(
-      DateTime.now(),
+      now ?? DateTime.now(),
       settings.dayStartHour,
       settings.dayStartMinute,
       settings.nightStartHour,
@@ -85,6 +86,30 @@ AppearanceStyle _resolveStyle(
       return AppearanceStyle.light;
   }
 }
+
+@visibleForTesting
+bool isNightScheduleWindow(
+  DateTime now, {
+  required int dayStartHour,
+  required int dayStartMinute,
+  required int nightStartHour,
+  required int nightStartMinute,
+}) =>
+    _isNight(
+      now,
+      dayStartHour,
+      dayStartMinute,
+      nightStartHour,
+      nightStartMinute,
+    );
+
+@visibleForTesting
+AppearanceStyle resolveAppearanceStyle(
+  UserSettings settings,
+  Brightness systemBrightness, {
+  DateTime? now,
+}) =>
+    _resolveStyle(settings, systemBrightness, now: now);
 
 /// Provides the [ResolvedTheme] to wire into [MaterialApp].
 @riverpod
