@@ -1,10 +1,10 @@
 import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:verso/core/design/extensions.dart';
 import 'package:verso/core/design/tokens/typography.dart';
 import 'package:verso/core/widgets/error_state_widget.dart';

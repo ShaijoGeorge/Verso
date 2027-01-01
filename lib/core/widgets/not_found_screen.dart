@@ -1,7 +1,7 @@
 // lib/core/widgets/not_found_screen.dart
-import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NotFoundScreen extends StatelessWidget {
   const NotFoundScreen({super.key, this.error});
