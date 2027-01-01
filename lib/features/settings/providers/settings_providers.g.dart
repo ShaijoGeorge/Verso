@@ -77,19 +77,19 @@ final class CurrentSettingsProvider
   CurrentSettings create() => CurrentSettings();
 }
 
-String _$currentSettingsHash() => r'498b50da05ab013fcb967183c3716cd1c6b04858';
+String _$currentSettingsHash() => r'538b3191a6f19f87d4dc0b6852c34d3b643c5b24';
 
 abstract class _$CurrentSettings extends $AsyncNotifier<UserSettings> {
   FutureOr<UserSettings> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<UserSettings>, UserSettings>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<AsyncValue<UserSettings>, UserSettings>,
         AsyncValue<UserSettings>,
         Object?,
         Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
