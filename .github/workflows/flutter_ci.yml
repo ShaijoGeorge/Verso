@@ -3,14 +3,24 @@ name: Verso PR Checks
 on:
   pull_request:
     # Trigger the pipeline on PRs targeting ANY of these integration branches
-    branches: 
+    branches:
       - dev
       - master
+    paths-ignore:
+      - "supabase/**"
+      - "docs/**"
+      - "*.md"
+      - "LICENSE"
   push:
     # Trigger the pipeline on direct pushes to these integration branches
     branches:
       - dev
       - master
+    paths-ignore:
+      - "supabase/**"
+      - "docs/**"
+      - "*.md"
+      - "LICENSE"
 
 # Concurrency group to cancel previous runs if a new commit is pushed to the PR
 concurrency:
@@ -40,8 +50,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           # Cache busting key: Change 'v1' to 'v2' if the cache ever corrupts again
           cache-key: "flutter-${{ runner.os }}-v2"
@@ -61,7 +71,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Run Tests
-        run: flutter test
+        run: flutter test --no-pub
 
   build_android:
     name: Build Android APK
@@ -89,8 +99,8 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          distribution: "zulu"
+          java-version: "17"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -101,8 +111,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v2"
 
@@ -123,7 +133,7 @@ jobs:
         run: printf '\norg.gradle.caching=true\n' >> android/gradle.properties
 
       - name: Build APK
-        run: flutter build apk --debug --target-platform=android-arm64 --dart-define-from-file=.env
+        run: flutter build apk --debug --no-pub --target-platform=android-arm64 --dart-define-from-file=.env
 
   build_ios:
     name: Build iOS App
@@ -138,8 +148,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.5'
-          channel: 'stable'
+          flutter-version: "3.47.5"
+          channel: "stable"
           cache: true
           cache-key: "flutter-${{ runner.os }}-v2"
 
@@ -152,4 +162,4 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env
+        run: flutter build ios --release --no-codesign --no-pub --dart-define-from-file=.env

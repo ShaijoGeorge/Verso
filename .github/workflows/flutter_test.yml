@@ -4,18 +4,32 @@ on:
   pull_request:
     branches: 
       - test
+    paths-ignore:
+      - 'supabase/**'
+      - 'docs/**'
+      - '*.md'
+      - 'LICENSE'
   push:
     branches:
       - test
+    paths-ignore:
+      - 'supabase/**'
+      - 'docs/**'
+      - '*.md'
+      - 'LICENSE'
 
 # Concurrency group to cancel previous runs if a new commit is pushed to the PR
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   analyze_and_test:
     name: Analyze & Test
+    timeout-minutes: 15
     # Skip back-merge PRs (dev/master -> test) and their resulting merge pushes on test
     if: >-
       !(github.event_name == 'pull_request' &&
@@ -54,4 +68,4 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Run Tests
-        run: flutter test
+        run: flutter test --no-pub
