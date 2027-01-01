@@ -17,9 +17,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   analyze_and_test:
     name: Analyze & Test
+    timeout-minutes: 15
     # Skip back-merge PRs (master -> dev) and their resulting merge push on dev
     if: >-
       !(github.event_name == 'pull_request' &&
@@ -61,7 +65,15 @@ jobs:
 
   build_android:
     name: Build Android APK
-    needs: analyze_and_test
+    timeout-minutes: 30
+    # No wait for tests: code has already passed them on the test branch
+    if: >-
+      !(github.event_name == 'pull_request' &&
+        github.base_ref == 'dev' &&
+        github.head_ref == 'master') &&
+      !(github.event_name == 'push' &&
+        github.ref == 'refs/heads/dev' &&
+        contains(github.event.head_commit.message, 'from ShaijoGeorge/master'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -75,13 +87,16 @@ jobs:
           df -h /
 
       - name: Setup Java
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: '17'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Let pushes to dev and master save the cache that PRs then reuse
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -104,12 +119,17 @@ jobs:
           sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
           grep '^org\.gradle\.jvmargs=' android/gradle.properties
 
+      - name: Enable Gradle build cache
+        run: printf '\norg.gradle.caching=true\n' >> android/gradle.properties
+
       - name: Build APK
         run: flutter build apk --debug --target-platform=android-arm64 --dart-define-from-file=.env
 
   build_ios:
     name: Build iOS App
-    needs: analyze_and_test
+    timeout-minutes: 30
+    # macOS is the costly runner: build only for PRs and pushes targeting master
+    if: (github.base_ref || github.ref_name) == 'master'
     runs-on: macos-latest
     steps:
       - name: Checkout code
