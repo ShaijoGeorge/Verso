@@ -40,7 +40,7 @@ final class UserStatsProvider extends $FunctionalProvider<AsyncValue<UserStats>,
   }
 }
 
-String _$userStatsHash() => r'46d830f8ca7d4d494a270461a3e2908aa098c2a2';
+String _$userStatsHash() => r'0acbc6ca1fb52ed8765f882928efaed2b4391aa6';
 
 @ProviderFor(detailedStats)
 final detailedStatsProvider = DetailedStatsProvider._();
@@ -74,7 +74,7 @@ final class DetailedStatsProvider extends $FunctionalProvider<
   }
 }
 
-String _$detailedStatsHash() => r'd7618bbce04a7b751de7a72de9ce93b6de923a89';
+String _$detailedStatsHash() => r'fc340e2f3c8ebac2c5f6719b7dd0d0c0a942d844';
 
 @ProviderFor(WeeklyOffset)
 final weeklyOffsetProvider = WeeklyOffsetProvider._();
@@ -113,11 +113,11 @@ abstract class _$WeeklyOffset extends $Notifier<int> {
   int build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<int, int>;
     final element = ref.element
         as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -173,7 +173,7 @@ final class WeeklyChartStatsProvider extends $FunctionalProvider<
   }
 }
 
-String _$weeklyChartStatsHash() => r'4a081c10ebabe70e697e402ed8cb5284c043ffd8';
+String _$weeklyChartStatsHash() => r'f6385a8f71ec9d8095a71e62421eaa2a82d00dee';
 
 final class WeeklyChartStatsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<WeeklyChartData>, int> {
@@ -233,11 +233,11 @@ abstract class _$MonthlyOffset extends $Notifier<int> {
   int build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<int, int>;
     final element = ref.element
         as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -296,7 +296,7 @@ final class MonthlyChartStatsProvider extends $FunctionalProvider<
   }
 }
 
-String _$monthlyChartStatsHash() => r'90b69991898b833f88024b43860eea9a9dfb4da4';
+String _$monthlyChartStatsHash() => r'17b130708e8be9d6f292b48474bf0a9272e0bd3d';
 
 final class MonthlyChartStatsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<MonthlyChartData>, int> {
@@ -355,11 +355,11 @@ abstract class _$YearlyOffset extends $Notifier<int> {
   int build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<int, int>;
     final element = ref.element
         as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -415,7 +415,7 @@ final class YearlyChartStatsProvider extends $FunctionalProvider<
   }
 }
 
-String _$yearlyChartStatsHash() => r'e06b6b6b03591e9ff28f24bd0cd12fea6d622af3';
+String _$yearlyChartStatsHash() => r'ef77f8016145c8ee9d672231298cfe72dd29235e';
 
 final class YearlyChartStatsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<YearlyChartData>, int> {

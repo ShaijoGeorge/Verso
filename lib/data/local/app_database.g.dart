@@ -1056,7 +1056,12 @@ class $$CachedProgressTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$CachedProgressTable, CachedProgressData>(
+                        table),
+                    BaseReferences<_$AppDatabase, $CachedProgressTable,
+                        CachedProgressData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -1258,7 +1263,12 @@ class $$OfflineWriteQueueTableTableManager extends RootTableManager<
             createdAt: createdAt,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$OfflineWriteQueueTable, OfflineWriteQueueData>(
+                        table),
+                    BaseReferences<_$AppDatabase, $OfflineWriteQueueTable,
+                        OfflineWriteQueueData>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -1383,7 +1393,11 @@ class $$UserSettingsTableTableTableManager extends RootTableManager<
             canonType: canonType,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$UserSettingsTableTable, UserSetting>(table),
+                    BaseReferences<_$AppDatabase, $UserSettingsTableTable,
+                        UserSetting>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

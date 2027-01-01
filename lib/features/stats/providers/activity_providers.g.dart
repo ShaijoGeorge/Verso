@@ -48,14 +48,14 @@ abstract class _$ActivityFilterState extends $Notifier<ActivityFilter> {
   ActivityFilter build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ActivityFilter, ActivityFilter>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<ActivityFilter, ActivityFilter>,
         ActivityFilter,
         Object?,
         Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -95,7 +95,7 @@ final class ActivityLogProvider extends $FunctionalProvider<
   }
 }
 
-String _$activityLogHash() => r'47fd5d723f888bb580fe7f526711f4bf0283410b';
+String _$activityLogHash() => r'9a648f109a376bc3623e70771d822bd4603f0dce';
 
 @ProviderFor(booksWithActivity)
 final booksWithActivityProvider = BooksWithActivityProvider._();
@@ -129,4 +129,4 @@ final class BooksWithActivityProvider extends $FunctionalProvider<
   }
 }
 
-String _$booksWithActivityHash() => r'c10737d7320861ddf94f5e562b609329b44ab676';
+String _$booksWithActivityHash() => r'a4a1e1fef2c5f99393253b438898f49c23f75834';
