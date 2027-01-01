@@ -83,7 +83,7 @@ abstract class _$SavedAccountsList extends $AsyncNotifier<List<SavedAccount>> {
   FutureOr<List<SavedAccount>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref =
         this.ref as $Ref<AsyncValue<List<SavedAccount>>, List<SavedAccount>>;
     final element = ref.element as $ClassProviderElement<
@@ -91,6 +91,6 @@ abstract class _$SavedAccountsList extends $AsyncNotifier<List<SavedAccount>> {
         AsyncValue<List<SavedAccount>>,
         Object?,
         Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

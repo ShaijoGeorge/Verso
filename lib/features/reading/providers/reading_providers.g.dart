@@ -47,11 +47,11 @@ abstract class _$BiblePageTrigger extends $Notifier<int> {
   int build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<int, int>;
     final element = ref.element
         as $ClassProviderElement<AnyNotifier<int, int>, int, Object?, Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
@@ -216,7 +216,7 @@ final class GlobalProgressProvider extends $FunctionalProvider<
   }
 }
 
-String _$globalProgressHash() => r'07e7badf72eb08d7e3a3721fedef1609b496de64';
+String _$globalProgressHash() => r'a6528a67f89c6a17533d70d1d8e6e2cbe4fbbdf9';
 
 @ProviderFor(bookReadCount)
 final bookReadCountProvider = BookReadCountFamily._();
@@ -269,7 +269,7 @@ final class BookReadCountProvider
   }
 }
 
-String _$bookReadCountHash() => r'c859087e1586a5622d92fc99972608111e698b5b';
+String _$bookReadCountHash() => r'45de2ea50d45091fd9c15a871d3c85c8889535af';
 
 final class BookReadCountFamily extends $Family
     with $FunctionalFamilyOverride<Stream<int>, int> {

@@ -52,7 +52,7 @@ final class ContinueReadingProvider extends $FunctionalProvider<
   }
 }
 
-String _$continueReadingHash() => r'625a24844218b2555a4bd22fadd15309af41f77e';
+String _$continueReadingHash() => r'87c5b31c8297444b3e98ce71f1619331b41f3cb4';
 
 /// Number of chapters read today.
 
@@ -135,7 +135,7 @@ final class UserNameProvider extends $FunctionalProvider<String, String, String>
   }
 }
 
-String _$userNameHash() => r'c1b41df890507314d22dc5cfa5ae12ed4800b9aa';
+String _$userNameHash() => r'9d2cf7666e9b1689b605b066ff7e4ff3abb441a0';
 
 @ProviderFor(verseRepository)
 final verseRepositoryProvider = VerseRepositoryProvider._();
